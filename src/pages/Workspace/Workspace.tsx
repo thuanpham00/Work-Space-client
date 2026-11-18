@@ -35,7 +35,7 @@ export default function WorkspacePage() {
     queryKey: ["workspace", id],
     queryFn: () => workspaceAPI.getWorkspaceById(id!),
     enabled: !!id,
-    staleTime: 1000 * 60 * 15, // 15 minutes
+    staleTime: 1000 * 60 * 5, // 15 minutes
     keepPreviousData: true,
     // Không retry với lỗi 4xx vì đó là phản hồi dứt khoát từ server
     retry: (failureCount, error) => {

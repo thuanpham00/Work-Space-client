@@ -12,6 +12,7 @@ import type {
   ChannelUnreadPayload,
 } from "../types/channel.type";
 import type { Message } from "../types/message.type";
+import type { FriendRequestPayload } from "../types/friend.type";
 
 /** Server cấp token mới sau khi refresh thành công. */
 export interface TokenRefreshPayload {
@@ -69,6 +70,12 @@ export interface ServerToClientEvents {
   // -- đồng bộ notification (đang xử lý ở NotificationBell.tsx) --
   notification_read: NotificationReadPayload;
   notification_read_all: void;
+
+  // -- kết bạn (đang xử lý ở useFriendSocketGlobal.ts) --
+  friend_request_sent: FriendRequestPayload;
+  friend_request_received: FriendRequestPayload;
+  friend_request_resolved: FriendRequestPayload;
+  friend_request_withdrawn: FriendRequestPayload;
 }
 
 // ============================================================================
@@ -126,6 +133,10 @@ export const SOCKET_LISTEN_EVENT = {
   CHANNEL_READ: "channel_read",
   NOTIFICATION_READ: "notification_read",
   NOTIFICATION_READ_ALL: "notification_read_all",
+  FRIEND_REQUEST_SENT: "friend_request_sent",
+  FRIEND_REQUEST_RECEIVED: "friend_request_received",
+  FRIEND_REQUEST_RESOLVED: "friend_request_resolved",
+  FRIEND_REQUEST_WITHDRAWN: "friend_request_withdrawn",
 } as const satisfies Record<string, keyof ServerToClientEvents>;
 
 /** Tên event client → server, dùng thay cho string literal rải rác. */

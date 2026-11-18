@@ -15,12 +15,14 @@ import { LIMIT, PAGE } from "../../constants/config";
 import { useNavigate } from "react-router-dom";
 import { useNotificationSyncSocket } from "../../Hooks/local/useNotificationSyncSocket";
 import type { NotificationReadPayload } from "../../Hooks/events";
+import { modeListFriend, useChannelStore } from "../../store/channelStore";
 
 dayjs.extend(relativeTime);
 dayjs.locale("vi");
 
 export default function NotificationBell() {
   const token = useUserStore((state) => state.accessToken);
+  const chooseChannelFriend = useChannelStore((state) => state.chooseChannelFriend);
   const navigate = useNavigate();
 
   const [query, setQuery] = useState<{ limit: number; page: number }>({
@@ -79,6 +81,14 @@ export default function NotificationBell() {
       if (inviteToken) {
         navigate(`/invite/${inviteToken}`);
       }
+    }
+
+    if (
+      item.type === NotificationType.FRIEND_REQUEST ||
+      item.type === NotificationType.FRIEND_REQUEST_ACCEPTED
+    ) {
+      chooseChannelFriend("", "", modeListFriend.list);
+      navigate(`/friends`);
     }
   };
 

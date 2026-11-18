@@ -1,5 +1,5 @@
 import type { UserBasic, UserType } from "./user.type";
-import type { CategoryWorkspace, WorkspaceMemberStatus } from "./workspace.type";
+import type { CategoryWorkspace, WorkspaceMemberRole, WorkspaceMemberStatus } from "./workspace.type";
 
 export enum ChannelMemberRole {
   ADMIN = "ADMIN",
@@ -130,6 +130,8 @@ export type ChannelProfile = {
   updatedAt: string;
   channelStatus: WorkspaceMemberStatus;
   workspaceOwner: UserBasic;
+  channelRole: ChannelMemberRole;
+  workspaceRole: WorkspaceMemberRole;
 };
 
 // Request body cho POST /:channelId/invite

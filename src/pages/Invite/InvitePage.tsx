@@ -1,16 +1,19 @@
 import { useMutation, useQuery } from "react-query";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { Button } from "antd";
-import { Check, Hash, UserPlus, X } from "lucide-react";
+import { Hash, MessageSquare, UserPlus, X } from "lucide-react";
 import { channelInviteApi } from "../../apis/channelInvite.api";
 import AvatarFallback from "../../components/AvatarFallback/AvatarFallback";
 import styles from "./InvitePage.module.scss";
 import { channelApi } from "../../apis/channel.api";
 import Loading from "../../components/Loading/Loading";
 import { WorkspaceMemberStatus } from "../../types/workspace.type";
+import { useChannelStore } from "../../store/channelStore";
 
 export default function InvitePage() {
   const { token } = useParams<{ token: string }>();
+  const chooseChannelWorkspace = useChannelStore((state) => state.chooseChannelWorkspace);
+  const navigate = useNavigate();
 
   const {
     data: dataInvite,
@@ -85,6 +88,18 @@ export default function InvitePage() {
 
   if (isFetching) return <Loading tip="Đang tải..." size="default" />;
 
+  const handleOpenChannel = () => {
+    if (!dataChannel) return;
+    chooseChannelWorkspace(
+      dataChannel.workspaceId,
+      dataChannel.id,
+      dataChannel.name,
+      dataChannel.workspaceRole,
+      dataChannel.channelRole,
+    );
+    navigate(`/workspaces/${dataChannel.workspaceId}`);
+  };
+
   const renderAction = () => {
     switch (dataChannel?.channelStatus) {
       case WorkspaceMemberStatus.PENDING_INVITE:
@@ -126,8 +141,13 @@ export default function InvitePage() {
       case WorkspaceMemberStatus.ACTIVE:
         return (
           <div className={styles.friendActionsRow}>
-            <Button disabled icon={<Check size={16} />} className={styles.inviteJoinBtn}>
-              Đã tham gia
+            <Button
+              type="primary"
+              icon={<MessageSquare size={16} />}
+              className={styles.inviteJoinBtn}
+              onClick={handleOpenChannel}
+            >
+              Vào kênh
             </Button>
           </div>
         );

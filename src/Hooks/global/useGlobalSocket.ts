@@ -3,6 +3,7 @@ import { useAuthSocketGlobal } from "./useAuthSocketGlobal";
 import { useUnreadSocketGlobal } from "./useUnreadSocketGlobal";
 import { useUnreadChannels } from "../local/useUnreadChannel";
 import { useReceiveMessageGlobal } from "./useReceiveMessageGlobal";
+import { useFriendSocketGlobal } from "./useFriendSocketGlobal";
 
 /**
  * Một đầu mối duy nhất cho mọi socket global (không phụ thuộc channelId).
@@ -12,6 +13,7 @@ import { useReceiveMessageGlobal } from "./useReceiveMessageGlobal";
  * - `useUnreadSocket`          : channel_unread + channel_read (từ ListMenu.tsx)
  * - `useUnreadChannels`        : channel_unread (từ ListMenu.tsx)
  * - `useReceiveMessageGlobal`  : receive_message_global (từ SidebarFriend.tsx)
+ * - `useFriendSocketGlobal`    : friend_request_* / friend_invite_* / friend_request_resolved (giữ nguyên file Hooks/)
  *
  * Ngoại lệ có lý do, KHÔNG gom vào đây:
  * - `useChannelSocket` (room theo channelId, join/leave + mark_read throttle)
@@ -24,5 +26,6 @@ export function useGlobalSocket() {
   useChannelMembershipSocketGlobal();
   useUnreadSocketGlobal();
   useUnreadChannels();
-  useReceiveMessageGlobal()
+  useReceiveMessageGlobal();
+  useFriendSocketGlobal();
 }
