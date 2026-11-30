@@ -4,34 +4,30 @@ import type { Message } from "../../types/message.type";
 import { queryClient } from "../../main";
 import { useChannelStore } from "../../store/channelStore";
 import { useUserStore } from "../../store/userStore";
+import type { Attachment } from "../../types/attachment.type";
 
 interface UseChannelSocketOptions {
   onMessage: (message: Message) => void;
+  onAttachmentsUpdated: (attachments: Attachment[]) => void;
 }
 
 /** Thời gian gom nhiều `mark_read` thành 1 lần gửi (ms). */
 const MARK_READ_THROTTLE_MS = 800;
 
-export function useChannelSocket({ onMessage }: UseChannelSocketOptions) {
+export function useChannelSocket({ onMessage, onAttachmentsUpdated }: UseChannelSocketOptions) {
   const socket = useBaseStore((state) => state.socket);
   const channelId = useChannelStore((state) => state.channelId);
   const workSpaceId = useChannelStore((state) => state.workSpaceId);
   const accessToken = useUserStore((state) => state.accessToken);
   const currentUserId = useUserStore((state) => state.user?.id);
 
-  /**
-   * Giữ callback mới nhất trong ref, KHÔNG đưa vào deps của useEffect.
-   *
-   * Lý do: parent (ChannelChat/DirectChat) tạo `onMessage` inline → mỗi lần
-   * re-render sinh ra function mới. Nếu đưa vào deps → effect re-run mỗi lần
-   * re-render → cleanup emit `leave_channel` rồi effect mới emit `join_channel`.
-   * Mỗi lần nhận 1 tin nhắn cũng re-render → liên tục leave/join →
-   * server reset read state + unread count liên tục → sai trạng thái đã đọc.
-   */
   const onMessageRef = useRef(onMessage);
+  const onAttachmentsUpdatedRef = useRef(onAttachmentsUpdated);
+
   useEffect(() => {
     onMessageRef.current = onMessage;
-  }, [onMessage]);
+    onAttachmentsUpdatedRef.current = onAttachmentsUpdated;
+  }, [onMessage, onAttachmentsUpdated]);
 
   /**
    * Throttle `mark_read`.
@@ -54,7 +50,7 @@ export function useChannelSocket({ onMessage }: UseChannelSocketOptions) {
 
     const currentSocket = useBaseStore.getState().socket;
     if (!currentSocket?.connected) return;
-    
+
     currentSocket.emit("mark_read", {
       channel_id: pending.channelId,
       message_id: pending.messageId,
@@ -106,9 +102,8 @@ export function useChannelSocket({ onMessage }: UseChannelSocketOptions) {
       }
     };
 
-    // coi chỗ này xử lý cập nhật state thay vì gọi api
-    const handleChannelAttachmentsUpdated = () => {
-      // queryClient.invalidateQueries({ queryKey: ["attachmentsChannel", channelId, query, accessToken] });
+    const handleChannelAttachmentsUpdated = (attachments: Attachment[]) => {
+      onAttachmentsUpdatedRef.current(attachments);
     };
 
     const handleRefreshChannelSettings = () => {

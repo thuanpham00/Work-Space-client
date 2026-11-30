@@ -4,7 +4,7 @@ import { forwardRef, useEffect, useImperativeHandle, useState } from "react";
 import { App, Button, Empty, Input, Modal, Spin, Tabs } from "antd";
 import { Check, Clock, Copy, Link as LinkIcon, Search, UserPlus, UserRoundPlus, X } from "lucide-react";
 import styles from "./ChannelMemberModal.module.scss";
-import type { QueryBase } from "../../../../types/query.type";
+import type { Pagination, QueryBase } from "../../../../types/query.type";
 import AvatarFallback from "../../../../components/AvatarFallback/AvatarFallback";
 import { useDebounce } from "../../../../Hooks/useDebounce";
 import { useChannelStore } from "../../../../store/channelStore";
@@ -238,7 +238,15 @@ const ChannelMemberModal = forwardRef<WorkspaceMemberModalRef>((_, ref) => {
   const channelRole = useChannelStore((app) => app.channelRole);
   const channelId = useChannelStore((app) => app.channelId);
   const channelName = useChannelStore((app) => app.channelName);
+  const isPrivate = useChannelStore((app) => app.isPrivate);
   const isAdminChannel = channelRole === ChannelMemberRole.ADMIN;
+
+  // Quyền theo nghiệp vụ:
+  // - Mời bạn bè (cấp quyền truy cập): Admin mọi kênh, Member chỉ kênh public
+  // - Lời duyệt (duyệt/từ chối): chỉ Admin ở mọi kênh
+  const canInvite = isAdminChannel || !isPrivate;
+  const canApprove = isAdminChannel;
+  const hasAnyTab = canInvite || canApprove;
 
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"invite" | "pending">("invite");
@@ -246,7 +254,7 @@ const ChannelMemberModal = forwardRef<WorkspaceMemberModalRef>((_, ref) => {
 
   const [query, setQuery] = useState<QueryBase>({ page: 1, limit: LIMIT, search: "" });
   const [inviteItems, setInviteItems] = useState<UserBasic[]>([]);
-  const [pagination, setPagination] = useState({ page: 1, totalPages: 0 });
+  const [pagination, setPagination] = useState<Pagination>({ page: 1, totalPages: 0 });
 
   const debouncedSearchKeyword = useDebounce(searchKeyword, 500);
 
@@ -257,7 +265,8 @@ const ChannelMemberModal = forwardRef<WorkspaceMemberModalRef>((_, ref) => {
   useImperativeHandle(ref, () => ({
     handleOpen: () => {
       setOpen(true);
-      setActiveTab("invite");
+      // Mở tab đầu tiên mà user thực sự có quyền
+      setActiveTab(canInvite ? "invite" : "pending");
       setSearchKeyword("");
       setQuery({ page: 1, limit: LIMIT, search: "" });
     },
@@ -270,7 +279,7 @@ const ChannelMemberModal = forwardRef<WorkspaceMemberModalRef>((_, ref) => {
   } = useQuery({
     queryKey: ["ChannelRequestList", channelId],
     queryFn: () => channelApi.getRequestListChannel(channelId),
-    enabled: Boolean(channelId) && open,
+    enabled: Boolean(channelId) && open && canApprove,
     keepPreviousData: true,
     staleTime: 1000 * 60 * 5,
   });
@@ -288,7 +297,7 @@ const ChannelMemberModal = forwardRef<WorkspaceMemberModalRef>((_, ref) => {
   } = useQuery({
     queryKey: ["friendInviteChannel", channelId, query],
     queryFn: () => channelApi.getFriendsInviteChannel(channelId, query),
-    enabled: Boolean(channelId) && open,
+    enabled: Boolean(channelId) && open && canInvite,
     keepPreviousData: true,
     staleTime: 1000 * 60 * 5,
   });
@@ -310,7 +319,7 @@ const ChannelMemberModal = forwardRef<WorkspaceMemberModalRef>((_, ref) => {
   const { data: dataLinkInvite } = useQuery({
     queryKey: ["linkInviteChannel", channelId],
     queryFn: () => channelApi.getLinkInviteChannel(channelId),
-    enabled: Boolean(channelId) && open,
+    enabled: Boolean(channelId) && open && canInvite,
     keepPreviousData: true,
     staleTime: 1000 * 60 * 5,
   });
@@ -333,12 +342,16 @@ const ChannelMemberModal = forwardRef<WorkspaceMemberModalRef>((_, ref) => {
   };
 
   const tabsItems = [
-    ...(isAdminChannel
+    ...(canInvite
       ? [
           {
             key: "invite",
             label: "Mời bạn bè",
           },
+        ]
+      : []),
+    ...(canApprove
+      ? [
           {
             key: "pending",
             label: (
@@ -377,98 +390,118 @@ const ChannelMemberModal = forwardRef<WorkspaceMemberModalRef>((_, ref) => {
           </div>
         </div>
 
-        <Tabs
-          activeKey={activeTab}
-          onChange={(key) => setActiveTab(key as "invite" | "pending")}
-          className={styles.wmTabs}
-          items={tabsItems}
-        />
+        {tabsItems.length > 0 && (
+          <Tabs
+            activeKey={activeTab}
+            onChange={(key) => setActiveTab(key as "invite" | "pending")}
+            className={styles.wmTabs}
+            items={tabsItems}
+          />
+        )}
 
         <div className={styles.wmBody}>
-          {activeTab === "invite" && (
+          {!hasAnyTab ? (
+            <div className={styles.wmMemberList}>
+              <Empty
+                description={
+                  <span>
+                    Bạn không có quyền quản lý thành viên kênh riêng tư này.
+                    <br />
+                    Chỉ quản trị viên kênh mới có thể mời bạn bè hoặc duyệt lời mời.
+                  </span>
+                }
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                className={styles.wmEmpty}
+              />
+            </div>
+          ) : (
             <>
-              <div className={styles.wmFilters}>
-                <Input
-                  placeholder="Tìm kiếm theo tên, username..."
-                  prefix={<Search size={16} style={{ color: "var(--color-text-secondary)" }} />}
-                  value={searchKeyword}
-                  onChange={(e) => setSearchKeyword(e.target.value)}
-                  className={styles.wmSearch}
-                  allowClear
-                />
-              </div>
-
-              {isFetchingFriendInvite && inviteItems.length === 0 ? (
-                <Loading tip="Đang tải..." size="default" />
-              ) : inviteItems.length > 0 ? (
+              {activeTab === "invite" && canInvite && (
                 <>
-                  <div className={styles.wmMemberList}>
-                    {inviteItems.map((member) => (
-                      <MemberItem
-                        key={member.id}
-                        member={member}
-                        channelId={channelId}
-                        onInvited={handleInvited}
-                      />
-                    ))}
+                  <div className={styles.wmFilters}>
+                    <Input
+                      placeholder="Tìm kiếm theo tên, username..."
+                      prefix={<Search size={16} style={{ color: "var(--color-text-secondary)" }} />}
+                      value={searchKeyword}
+                      onChange={(e) => setSearchKeyword(e.target.value)}
+                      className={styles.wmSearch}
+                      allowClear
+                    />
                   </div>
 
-                  {hasMore && (
-                    <div className={styles.wmLoadMore}>
-                      <button
-                        className={styles.loadMore}
-                        onClick={handleLoadMore}
-                        disabled={isFetchingFriendInvite}
-                      >
-                        {isFetchingFriendInvite ? "Đang tải..." : "Xem thêm"}
-                      </button>
-                    </div>
-                  )}
+                  {isFetchingFriendInvite && inviteItems.length === 0 ? (
+                    <Loading tip="Đang tải..." size="default" />
+                  ) : inviteItems.length > 0 ? (
+                    <>
+                      <div className={styles.wmMemberList}>
+                        {inviteItems.map((member) => (
+                          <MemberItem
+                            key={member.id}
+                            member={member}
+                            channelId={channelId}
+                            onInvited={handleInvited}
+                          />
+                        ))}
+                      </div>
 
-                  <InviteLinkSection link={linkInvite} expiresAt={expiresAt} />
+                      {hasMore && (
+                        <div className={styles.wmLoadMore}>
+                          <button
+                            className={styles.loadMore}
+                            onClick={handleLoadMore}
+                            disabled={isFetchingFriendInvite}
+                          >
+                            {isFetchingFriendInvite ? "Đang tải..." : "Xem thêm"}
+                          </button>
+                        </div>
+                      )}
+
+                      <InviteLinkSection link={linkInvite} expiresAt={expiresAt} />
+                    </>
+                  ) : (
+                    <>
+                      <Empty
+                        description="Không tìm thấy bạn bè nào"
+                        image={Empty.PRESENTED_IMAGE_SIMPLE}
+                        className={styles.wmEmpty}
+                      />
+                      <InviteLinkSection link={linkInvite} expiresAt={expiresAt} />
+                    </>
+                  )}
                 </>
-              ) : (
-                <>
-                  <Empty
-                    description="Không tìm thấy bạn bè nào"
-                    image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    className={styles.wmEmpty}
-                  />
-                  <InviteLinkSection link={linkInvite} expiresAt={expiresAt} />
-                </>
+              )}
+
+              {activeTab === "pending" && canApprove && (
+                <div className={styles.wmMemberList}>
+                  {isFetchingChannelRequestList ? (
+                    <div className={styles.wmPendingLoading}>
+                      <Spin />
+                    </div>
+                  ) : sortedChannelRequests.length === 0 ? (
+                    <Empty
+                      description="Không có yêu cầu nào đang chờ"
+                      image={Empty.PRESENTED_IMAGE_SIMPLE}
+                      className={styles.wmEmpty}
+                    />
+                  ) : (
+                    sortedChannelRequests.map((request) => {
+                      if (request.type === "invite") {
+                        return <InviteRequestItem key={request.userId} request={request} />;
+                      }
+
+                      return (
+                        <JoinRequestItem
+                          key={request.userId}
+                          request={request}
+                          channelId={channelId}
+                          onResolved={handleRequestResolved}
+                        />
+                      );
+                    })
+                  )}
+                </div>
               )}
             </>
-          )}
-
-          {activeTab === "pending" && (
-            <div className={styles.wmMemberList}>
-              {isFetchingChannelRequestList ? (
-                <div className={styles.wmPendingLoading}>
-                  <Spin />
-                </div>
-              ) : sortedChannelRequests.length === 0 ? (
-                <Empty
-                  description="Không có yêu cầu nào đang chờ"
-                  image={Empty.PRESENTED_IMAGE_SIMPLE}
-                  className={styles.wmEmpty}
-                />
-              ) : (
-                sortedChannelRequests.map((request) => {
-                  if (request.type === "invite") {
-                    return <InviteRequestItem key={request.userId} request={request} />;
-                  }
-
-                  return (
-                    <JoinRequestItem
-                      key={request.userId}
-                      request={request}
-                      channelId={channelId}
-                      onResolved={handleRequestResolved}
-                    />
-                  );
-                })
-              )}
-            </div>
           )}
         </div>
       </Modal>

@@ -7,18 +7,18 @@ const WORKSPACE_STATUS_LABEL: Partial<Record<WorkspaceMemberStatus, string>> = {
   [WorkspaceMemberStatus.ACTIVE]: "Đã tham gia",
   [WorkspaceMemberStatus.PENDING_INVITE]: "Lời mời đang chờ",
   [WorkspaceMemberStatus.PENDING_REQUEST]: "Yêu cầu đang chờ",
-  [WorkspaceMemberStatus.REJECTED]: "Đã bị từ chối",
+  [WorkspaceMemberStatus.BANNED]: "Đã bị từ chối",
   [WorkspaceMemberStatus.LEFT]: "Đã rời khỏi",
-  [WorkspaceMemberStatus.CANCELLED]: "Đã hủy tham gia",
+  [WorkspaceMemberStatus.CANCELED]: "Đã hủy tham gia",
 };
 
 const WORKSPACE_STATUS_TONE: Partial<Record<WorkspaceMemberStatus, WorkspaceStatusTone>> = {
   [WorkspaceMemberStatus.ACTIVE]: "active",
   [WorkspaceMemberStatus.PENDING_INVITE]: "pending",
   [WorkspaceMemberStatus.PENDING_REQUEST]: "pending",
-  [WorkspaceMemberStatus.REJECTED]: "rejected",
+  [WorkspaceMemberStatus.BANNED]: "rejected",
   [WorkspaceMemberStatus.LEFT]: "offline",
-  [WorkspaceMemberStatus.CANCELLED]: "offline",
+  [WorkspaceMemberStatus.CANCELED]: "offline",
 };
 
 type WorkspaceStatusPillProps = {

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, type ReactNode } from "react";
 import { Tabs, Image, Tooltip, Empty, Button } from "antd";
 import { Download, FileText, FileImage, FileVideo, FileAudio, FileArchive, ChevronDown } from "lucide-react";
@@ -7,6 +6,7 @@ import { AttachmentType, type Attachment } from "../../types/attachment.type";
 import CollapsibleSection from "../CollapsibleSection/CollapsibleSection";
 import { formatFileSize } from "../../utils/utils";
 import Loading from "../Loading/Loading";
+import type { Pagination, QueryBase } from "../../types/query.type";
 
 const getFileIcon = (mimeType: string): ReactNode => {
   if (mimeType.startsWith("image/")) return <FileImage size={18} />;
@@ -18,19 +18,16 @@ const getFileIcon = (mimeType: string): ReactNode => {
 
 interface Props {
   attachments: Attachment[];
-  pagination: {
-    page: number;
-    total_page: number;
-  };
+  pagination: Pagination;
   fetchMore: () => void;
-  setQuery: (query: any) => void;
-  query: any;
+  setQuery: (query: QueryBase) => void;
+  query: QueryBase;
   isFetchingMore?: boolean;
 }
 
 const MediaChannel = ({ attachments, pagination, fetchMore, setQuery, query, isFetchingMore }: Props) => {
   const [activeTab, setActiveTab] = useState<"image" | "file">(AttachmentType.IMAGE);
-  const hasMore = pagination.page < pagination.total_page;
+  const hasMore = pagination.page < pagination.totalPages;
 
   return (
     <CollapsibleSection title="File phương tiện và file">

@@ -1,10 +1,9 @@
-@use "../../../../../styles/variables" as *;
-@use "../../../../../styles/mixins" as *;
+@use "../../styles/variables" as *;
+@use "../../styles/mixins" as *;
 
 .memberList {
   display: flex;
   flex-direction: column;
-  flex: 1;
   min-height: 0;
   gap: 2px;
 }
@@ -16,6 +15,13 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   @include custom-scrollbar;
+}
+
+// Khi section cha co giãn (sidebar hoặc modal): danh sách chiếm hết
+// chiều cao còn lại và cuộn bên trong.
+.memberListFill {
+  flex: 1;
+  min-height: 0;
 }
 
 .memberItem {
@@ -34,6 +40,18 @@
       .menuBtn {
         opacity: 1;
       }
+    }
+  }
+
+  // Menu đang mở: giữ nền + nút tuỳ chọn để không mất ngữ cảnh
+  // khi con trỏ rời khỏi dòng.
+  &.memberItemActive {
+    background-color: $hover-bg-light;
+
+    .menuBtn {
+      opacity: 1;
+      background-color: $hover-bg-light;
+      color: var(--color-text);
     }
   }
 
@@ -91,40 +109,57 @@
 
   @media (hover: hover) {
     &:hover {
-      background-color: $hover-bg-light;
+      background-color: $hover-bg-strong;
       color: var(--color-text);
     }
   }
 
+  // Bàn phím: luôn hiện nút khi được focus để không bị "mất" hoàn toàn.
   &:focus-visible {
+    opacity: 1;
     outline: $focus-ring-width solid $focus-ring-color;
     outline-offset: 1px;
   }
 }
 
-.addMemberBtn {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  gap: 12px;
-  width: 100%;
-  margin-top: 4px;
-  padding: 8px 4px;
-  border: none;
-  border-radius: $radius-sm;
-  background: transparent;
-  color: var(--color-text);
-  font-size: $font-caption-size;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color $transition-fast;
+/* ---------- Dropdown ---------- */
 
-  &:hover {
-    background-color: $hover-bg-light;
+.dropdownOverlay {
+  :global(.ant-dropdown-menu) {
+    min-width: 200px;
+    padding: 4px;
+    border-radius: $radius-sm;
+    background: var(--color-bg-secondary);
+    border: 1px solid $border-default;
   }
 
-  &:focus-visible {
-    outline: $focus-ring-width solid $focus-ring-color;
-    outline-offset: $focus-ring-offset;
+  :global(.ant-dropdown-menu-item) {
+    padding: 8px 12px;
+    border-radius: $radius-sm;
+    margin: 2px 0;
+    font-size: $font-label-size;
+    color: var(--color-text);
+
+    @media (hover: hover) {
+      &:hover {
+        background: $hover-bg-light;
+      }
+    }
+  }
+
+  :global(.ant-dropdown-menu-item-divider) {
+    background: $border-default;
+    margin: 4px 0;
+  }
+
+  :global(.ant-dropdown-menu-item-danger) {
+    color: var(--color-danger);
+
+    @media (hover: hover) {
+      &:hover {
+        background: $danger-hover-bg-light;
+        color: var(--color-danger);
+      }
+    }
   }
 }

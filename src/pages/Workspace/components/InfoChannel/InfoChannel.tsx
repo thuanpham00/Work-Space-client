@@ -6,11 +6,11 @@ import type { Channel, ChannelMemberNickname, ChannelMember } from "../../../../
 import CustomizeChannel from "../../../../components/CustomizeChannel/CustomizeChannel";
 import MediaChannel from "../../../../components/MediaChannel/MediaChannel";
 import MemberChannel from "./section/MemberChannel";
-import useScrollAttachments from "../../../../Hooks/local/useScrollAttachments";
-import { useUserStore } from "../../../../store/userStore";
 import ChannelSettingsModal, {
   type ChannelSettingsModalRef,
 } from "../ChannelSettingsModal/ChannelSettingsModal";
+import type { Attachment } from "../../../../types/attachment.type";
+import type { Pagination, QueryBase } from "../../../../types/query.type";
 
 interface InfoChannelProps {
   channelDetail: Channel;
@@ -18,6 +18,12 @@ interface InfoChannelProps {
   backgroundUrlChannel: string;
   nickNames: ChannelMemberNickname[];
   members: ChannelMember[];
+  attachments: Attachment[];
+  pagination: Pagination;
+  query: QueryBase;
+  setQuery: (query: QueryBase) => void;
+  fetchMore: () => void;
+  isFetchingMore: boolean;
 }
 
 export default function InfoChannel({
@@ -26,18 +32,18 @@ export default function InfoChannel({
   backgroundUrlChannel,
   nickNames,
   members,
+  attachments,
+  pagination,
+  query,
+  setQuery,
+  fetchMore,
+  isFetchingMore,
 }: InfoChannelProps) {
-  const token = useUserStore((app) => app.accessToken);
   const channelSettingsModalRef = useRef<ChannelSettingsModalRef>(null);
 
   const handleOpenSettings = () => {
     channelSettingsModalRef.current?.handleOpen();
   };
-
-  const { attachments, pagination, fetchMore, setQuery, query } = useScrollAttachments({
-    channelId: channelDetail.id,
-    token: token as string,
-  });
 
   return (
     <aside className={styles.infoChannelSidebar}>
@@ -65,6 +71,7 @@ export default function InfoChannel({
         fetchMore={fetchMore}
         query={query}
         setQuery={setQuery}
+        isFetchingMore={isFetchingMore}
       />
 
       <MemberChannel members={members} />

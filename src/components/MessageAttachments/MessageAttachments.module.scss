@@ -13,17 +13,24 @@
   overflow: hidden;
   border: 1px solid $border-default;
   max-width: 300px;
-  outline: 1px solid transparent;
+  max-height: 300px;
+  /* Trong flex column: không cho wrapper co giãn theo chiều ngang của cha,
+     để wrapper ôm sát kích thước ảnh. */
+  align-self: flex-start;
 }
 
 .imageRoot {
   display: block;
-  width: 100%;
+  border-radius: inherit;
+  overflow: hidden;
 }
 
 .attachmentImg {
-  width: 100%;
   display: block;
+  width: auto;
+  height: auto;
+  max-width: 300px;
+  max-height: 300px;
   object-fit: contain;
 }
 

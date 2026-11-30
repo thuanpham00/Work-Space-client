@@ -4,6 +4,7 @@ import type { CategoryWorkspace, WorkspaceMemberRole, WorkspaceMemberStatus } fr
 export enum ChannelMemberRole {
   ADMIN = "ADMIN",
   MEMBER = "MEMBER",
+  OWNER = "OWNER",
 }
 
 export enum ChannelType {
@@ -23,7 +24,6 @@ export interface Channel {
   updatedAt: string;
   members: ChannelMember[];
   config: ChannelConfig;
-  isDefault: boolean;
   nicknames: ChannelMemberNickname[];
   category: CategoryWorkspace;
   role: ChannelMemberRole;
@@ -36,7 +36,6 @@ export interface ChannelBody {
   categoryId: string;
   description: string;
   isPrivate: boolean;
-  isDefault: boolean;
 }
 
 export interface ChannelConfig {
@@ -125,13 +124,13 @@ export type ChannelProfile = {
   description: string;
   type: string;
   isPrivate: boolean;
-  isDefault: boolean;
   createdAt: string;
   updatedAt: string;
   channelStatus: WorkspaceMemberStatus;
   workspaceOwner: UserBasic;
   channelRole: ChannelMemberRole;
   workspaceRole: WorkspaceMemberRole;
+  quantityMembers: number;
 };
 
 // Request body cho POST /:channelId/invite

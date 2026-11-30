@@ -12,6 +12,7 @@ import type { ChannelMember, ChannelMemberNickname } from "../../../../types/cha
 import { useChannelSocket } from "../../../../Hooks/local/useChannelSocket";
 import useScrollMessage from "../../../../Hooks/local/useScrollMessage";
 import Loading from "../../../../components/Loading/Loading";
+import useScrollAttachments from "../../../../Hooks/local/useScrollAttachments";
 
 export default function ChannelChat() {
   const channelId = useChannelStore((app) => app.channelId);
@@ -34,10 +35,23 @@ export default function ChannelChat() {
 
   const { messages, setMessages, fetchConversationDataMore, pagination, scrollToBottom } = useScrollMessage();
 
+  const {
+    attachments,
+    setAttachments,
+    pagination: paginationAttachments,
+    fetchMore,
+    setQuery,
+    query,
+    isFetchingMore,
+  } = useScrollAttachments();
+
   useChannelSocket({
     onMessage: (message) => {
       setMessages((prev) => [message, ...prev]);
       setTimeout(scrollToBottom, 50);
+    },
+    onAttachmentsUpdated: (attachments) => {
+      setAttachments((prev) => [...attachments, ...prev]);
     },
   });
 
@@ -55,7 +69,6 @@ export default function ChannelChat() {
             <Hash className={styles.atIcon} size={18} />
           )}
           <span className={styles.headerName}>{dataChannelDetail.name}</span>
-          {dataChannelDetail.isDefault && <span>(Kênh mặc định)</span>}
         </div>
         <div className={styles.headerRight}>
           <button className={styles.iconButton} title="Tin nhắn đã ghim">
@@ -102,6 +115,12 @@ export default function ChannelChat() {
             backgroundUrlChannel={backgroundUrlChannel as string}
             nickNames={nickNamesChannel as ChannelMemberNickname[]}
             members={membersChannel}
+            attachments={attachments}
+            pagination={paginationAttachments}
+            query={query}
+            setQuery={setQuery}
+            fetchMore={fetchMore}
+            isFetchingMore={isFetchingMore}
           />
         </div>
       </div>

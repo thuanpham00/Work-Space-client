@@ -2,23 +2,28 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { useQuery } from "react-query";
 import { useCallback, useEffect, useState } from "react";
-import type { QueryBase } from "../../types/query.type";
+import type { Pagination, QueryBase } from "../../types/query.type";
 import { PAGE } from "../../constants/config";
 import { channelApi } from "../../apis/channel.api";
 import { AttachmentType, type Attachment } from "../../types/attachment.type";
+import { useUserStore } from "../../store/userStore";
+import { useChannelStore } from "../../store/channelStore";
 
 const ATTACHMENT_LIMIT = 9;
 
-export default function useScrollAttachments({ channelId, token }: { channelId: string; token: string }) {
+export default function useScrollAttachments() {
+  const channelId = useChannelStore((app) => app.channelId);
+  const token = useUserStore((app) => app.accessToken);
+
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [query, setQuery] = useState<QueryBase>({
     limit: ATTACHMENT_LIMIT,
     page: PAGE,
     type: AttachmentType.IMAGE,
   });
-  const [pagination, setPagination] = useState({
+  const [pagination, setPagination] = useState<Pagination>({
     page: PAGE,
-    total_page: 0,
+    totalPages: 0,
   });
 
   const { data: dataAttachments, isFetching } = useQuery({
@@ -31,16 +36,16 @@ export default function useScrollAttachments({ channelId, token }: { channelId: 
 
   const attachmentsData = (dataAttachments?.data?.data?.attachments || []) as Attachment[];
   const page = dataAttachments?.data?.data?.page as number;
-  const total_page = dataAttachments?.data?.data?.total_page as number;
+  const totalPages = dataAttachments?.data?.data?.total_page as number;
 
-  const hasMore = pagination.page < pagination.total_page;
+  const hasMore = pagination.page < pagination.totalPages;
 
   useEffect(() => {
     if (!attachmentsData) return;
     if (page === PAGE) setAttachments(attachmentsData);
     else setAttachments((prev) => [...prev, ...attachmentsData]);
-    setPagination({ page, total_page });
-  }, [attachmentsData, page, total_page]);
+    setPagination({ page, totalPages });
+  }, [attachmentsData, page, totalPages]);
 
   const fetchMore = useCallback(() => {
     setQuery((prev) => ({
@@ -59,6 +64,7 @@ export default function useScrollAttachments({ channelId, token }: { channelId: 
     pagination,
     setPagination,
     attachments,
+    setAttachments,
     hasMore,
     fetchMore,
     isFetchingMore: isFetching,

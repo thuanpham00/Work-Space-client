@@ -10,6 +10,7 @@ import { channelApi } from "../../../../apis/channel.api";
 import type { ChannelProfile } from "../../../../types/channel.type";
 import { MASKED_VALUE } from "../../../../constants/config";
 import { useNavigate } from "react-router-dom";
+import { useChannelStore } from "../../../../store/channelStore";
 
 export interface ChannelProfileModalRef {
   openModal: (idChannelId: string) => void;
@@ -24,6 +25,7 @@ interface ChannelProfileModalProps {
 export const ChannelProfileModal = React.forwardRef<ChannelProfileModalRef, ChannelProfileModalProps>(
   ({ backgroundUrlDM, accentDM, onChannelChange }, ref) => {
     const navigate = useNavigate();
+    const chooseChannelWorkspace = useChannelStore((state) => state.chooseChannelWorkspace);
 
     const [visible, setVisible] = useState(false);
     const [channelId, setChannelId] = useState<string>("");
@@ -108,7 +110,7 @@ export const ChannelProfileModal = React.forwardRef<ChannelProfileModalRef, Chan
           key: "members",
           icon: Users,
           label: "Thành viên",
-          value: `0 thành viên`,
+          value: `${channelData.quantityMembers || 0} thành viên`,
         },
       ];
 
@@ -156,7 +158,15 @@ export const ChannelProfileModal = React.forwardRef<ChannelProfileModalRef, Chan
     };
 
     const handleOpenMessage = () => {
-      if (!channelId) return;
+      if (!channelId || !channelData) return;
+      chooseChannelWorkspace(
+        channelData.workspaceId,
+        channelData.id,
+        channelData.name,
+        channelData.workspaceRole,
+        channelData.channelRole,
+        channelData.isPrivate,
+      );
       navigate(`/workspaces/${channelData.workspaceId}`);
     };
 

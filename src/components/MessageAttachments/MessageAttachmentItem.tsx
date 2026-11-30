@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/static-components */
 import { memo, useCallback } from "react";
 import { Image } from "antd";
 import { Download } from "lucide-react";

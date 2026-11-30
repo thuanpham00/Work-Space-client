@@ -96,6 +96,7 @@ export default function InvitePage() {
       dataChannel.name,
       dataChannel.workspaceRole,
       dataChannel.channelRole,
+      dataChannel.isPrivate,
     );
     navigate(`/workspaces/${dataChannel.workspaceId}`);
   };

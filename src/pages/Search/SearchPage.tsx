@@ -14,6 +14,7 @@ import {
   type ChannelProfileModalRef,
 } from "../Workspace/components/ChannelProfileModal/ChannelProfileModal";
 import Loading from "../../components/Loading/Loading";
+import type { Pagination } from "../../types/query.type";
 
 const SEARCH_LIMIT = 10;
 
@@ -38,7 +39,7 @@ export default function SearchPage() {
     type: "all",
   });
   const [items, setItems] = useState<SearchItem[]>([]);
-  const [pagination, setPagination] = useState({ page: PAGE, totalPages: 0 });
+  const [pagination, setPagination] = useState<Pagination>({ page: PAGE, totalPages: 0 });
 
   const { data, isFetching, refetch } = useQuery({
     queryKey: ["search", debouncedKeyword, query],

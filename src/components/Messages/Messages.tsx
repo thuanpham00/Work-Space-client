@@ -10,13 +10,11 @@ import HeadChat, { type HeadChatProps } from "./HeadChat";
 import MessageConfig from "./MessageConfig";
 import type { UserType } from "../../types/user.type";
 import AvatarFallback from "../AvatarFallback/AvatarFallback";
+import type { Pagination } from "../../types/query.type";
 
 interface Props {
   messages: Message[];
-  pagination: {
-    page: number;
-    total_page: number;
-  };
+  pagination: Pagination;
   fetchConversationDataMore: () => void;
   accentDM: string;
   emptyState?: HeadChatProps;
@@ -28,7 +26,7 @@ const Messages = forwardRef<HTMLDivElement, Props>(
   ({ messages, pagination, fetchConversationDataMore, accentDM, emptyState }, _) => {
     const user = useUserStore((state) => state.user);
     const hasMessages = messages.length > 0;
-    const hasLoadedAllMessages = pagination.total_page > 0 && pagination.page >= pagination.total_page;
+    const hasLoadedAllMessages = pagination.totalPages > 0 && pagination.page >= pagination.totalPages;
     const showChannelHead = Boolean(emptyState && (!hasMessages || hasLoadedAllMessages));
 
     return (
@@ -50,7 +48,7 @@ const Messages = forwardRef<HTMLDivElement, Props>(
               width: "100%",
             }}
             inverse
-            hasMore={pagination.page < pagination.total_page}
+            hasMore={pagination.page < pagination.totalPages}
             loader={<div className={styles.loading}>Loading...</div>}
             scrollableTarget={MESSAGES_SCROLLABLE_ID}
           >

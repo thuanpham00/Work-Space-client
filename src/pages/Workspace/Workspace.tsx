@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 import { useParams } from "react-router-dom";
 import styles from "./Workspace.module.scss";
 import { workspaceAPI } from "../../apis/workspace.api";
@@ -61,20 +62,27 @@ export default function WorkspacePage() {
   const workSpaceRole = dataWorkspaceDetail?.role ?? WorkspaceMemberRole.MEMBER;
 
   useEffect(() => {
-    // Reset channel khi không truy cập được workspace (tránh hiển thị chat cũ)
     if (accessState !== "ready" || !id) {
-      chooseChannelWorkspace("", "", "", workSpaceRole, ChannelMemberRole.MEMBER);
+      chooseChannelWorkspace("", "", "", workSpaceRole, ChannelMemberRole.MEMBER, false);
       return;
     }
-    if (dataWorkspaceDetail) {
-      const categories = dataWorkspaceDetail.categories || [];
-      const firstChannel = categories.flatMap((category) => category.channels)[0];
+    const { workSpaceId, channelId } = useChannelStore.getState();
+    if (workSpaceId === id && channelId) return;
 
-      if (firstChannel && categories) {
-        chooseChannelWorkspace(id, firstChannel.id, firstChannel.name, workSpaceRole, firstChannel.role);
-      }
+    const categories = dataWorkspaceDetail?.categories || [];
+    const firstChannel = categories.flatMap((category) => category.channels)[0];
+
+    if (firstChannel && categories) {
+      chooseChannelWorkspace(
+        id,
+        firstChannel.id,
+        firstChannel.name,
+        workSpaceRole,
+        firstChannel.role,
+        firstChannel.isPrivate,
+      );
     }
-  }, [accessState, id, dataWorkspaceDetail, workSpaceRole, chooseChannelWorkspace]);
+  }, [accessState, id, dataWorkspaceDetail, workSpaceRole]);
 
   if (accessState === "forbidden") {
     return (

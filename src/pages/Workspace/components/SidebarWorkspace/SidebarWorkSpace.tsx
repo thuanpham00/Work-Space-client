@@ -1,13 +1,18 @@
-import { useMemo, useRef, useState } from "react";
+/* eslint-disable react-hooks/preserve-manual-memoization */
+import { useMemo, useRef } from "react";
 import styles from "./SidebarWorkSpace.module.scss";
-import type { WorkspaceMemberRole, WorkspaceType } from "../../../../types/workspace.type";
+import {
+  WorkspaceMemberRole,
+  ChannelCreationPolicy,
+  type WorkspaceType,
+} from "../../../../types/workspace.type";
 import { Button, Tooltip } from "antd";
 import { FolderPlus, Hash, Lock, Pencil, Plus, UserRoundPlus } from "lucide-react";
 import { CategoryChannelModal } from "../CategoryChannelModal/CategoryChannelModal";
 import { queryClient } from "../../../../main";
 import { useChannelStore } from "../../../../store/channelStore";
 import type { WorkspaceMemberModalRef } from "../ChannelMemberModal/ChannelMemberModal";
-import WorkspaceMemberModal from "../ChannelMemberModal/ChannelMemberModal";
+import ChannelMemberModal from "../ChannelMemberModal/ChannelMemberModal";
 import { ChannelModal } from "../ChannelModal/ChannelModal";
 import { useUnreadStore } from "../../../../store/unreadStore";
 
@@ -20,20 +25,28 @@ export default function SidebarWorkSpace({ data, workspaceId }: SidebarWorkSpace
   const modalCategoryChannelRef = useRef<CategoryChannelModal>(null);
   const modalChannelRef = useRef<ChannelModal>(null);
   const modalMemberRef = useRef<WorkspaceMemberModalRef>(null);
-  const chooseChannelWorkspace = useChannelStore((app) => app.chooseChannelWorkspace);
   const byChannelId = useUnreadStore((app) => app.byChannelId);
+  const channelId = useChannelStore((app) => app.channelId);
+  const workSpaceIdInStore = useChannelStore((app) => app.workSpaceId);
+  const chooseChannelWorkspace = useChannelStore((app) => app.chooseChannelWorkspace);
+
+  const isWorkspaceOwner = data.role === WorkspaceMemberRole.OWNER;
+  const canCreateChannel =
+    isWorkspaceOwner || data.channelCreationPolicy === ChannelCreationPolicy.ALL_MEMBERS;
 
   const groups = useMemo(
     () => data?.categories.sort((a, b) => a.position - b.position) ?? [],
     [data?.categories],
   );
-  const [selected, setSelected] = useState<string>("");
 
   const firstChannelId = useMemo(() => {
     return groups.flatMap((group) => group.channels)[0]?.id ?? "";
   }, [groups]);
 
-  const activeChannelId = selected || firstChannelId;
+  const activeChannelId =
+    workSpaceIdInStore === workspaceId && groups.flatMap((g) => g.channels).some((c) => c.id === channelId)
+      ? channelId
+      : firstChannelId;
 
   if (!data) return null;
 
@@ -58,29 +71,35 @@ export default function SidebarWorkSpace({ data, workspaceId }: SidebarWorkSpace
           </Tooltip>
         </div>
 
-        <div className={styles.swGroupActions}>
-          <Button
-            type="primary"
-            className={`${styles.swPrimaryAction} ${styles.swTopicAction}`}
-            onClick={() => modalCategoryChannelRef.current?.handleCreate(data.id)}
-            aria-label="Thêm chủ đề mới"
-            title="Thêm chủ đề mới"
-          >
-            <FolderPlus size={16} />
-            <span className={styles.swActionLabel}>Chủ đề</span>
-          </Button>
+        {(isWorkspaceOwner || canCreateChannel) && (
+          <div className={styles.swGroupActions}>
+            {isWorkspaceOwner && (
+              <Button
+                type="primary"
+                className={`${styles.swPrimaryAction} ${styles.swTopicAction}`}
+                onClick={() => modalCategoryChannelRef.current?.handleCreate(data.id)}
+                aria-label="Thêm chủ đề mới"
+                title="Thêm chủ đề mới"
+              >
+                <FolderPlus size={16} />
+                <span className={styles.swActionLabel}>Chủ đề</span>
+              </Button>
+            )}
 
-          <Button
-            type="primary"
-            className={`${styles.swPrimaryAction} ${styles.swChannelAction}`}
-            onClick={() => modalChannelRef.current?.handleCreate(data.id)}
-            aria-label="Thêm kênh chat mới"
-            title="Thêm kênh chat mới"
-          >
-            <Plus size={14} />
-            <span className={styles.swActionLabel}>Kênh chat</span>
-          </Button>
-        </div>
+            {canCreateChannel && (
+              <Button
+                type="primary"
+                className={`${styles.swPrimaryAction} ${styles.swChannelAction}`}
+                onClick={() => modalChannelRef.current?.handleCreate(data.id)}
+                aria-label="Thêm kênh chat mới"
+                title="Thêm kênh chat mới"
+              >
+                <Plus size={14} />
+                <span className={styles.swActionLabel}>Kênh chat</span>
+              </Button>
+            )}
+          </div>
+        )}
       </div>
 
       <div className={styles.swList}>
@@ -89,14 +108,17 @@ export default function SidebarWorkSpace({ data, workspaceId }: SidebarWorkSpace
             <div className={styles.swGroupHeader}>
               <span className={styles.swGroupTitle}>{group.name}</span>
 
-              <Button
-                type="link"
-                className="p-0!"
-                title="Chỉnh sửa chủ đề"
-                onClick={() => modalCategoryChannelRef.current?.handleUpdate(group)}
-              >
-                <Pencil size={14} />
-              </Button>
+              {isWorkspaceOwner && (
+                <Button
+                  type="link"
+                  className="p-0!"
+                  title="Chỉnh sửa chủ đề"
+                  aria-label="Chỉnh sửa chủ đề"
+                  onClick={() => modalCategoryChannelRef.current?.handleUpdate(group)}
+                >
+                  <Pencil size={14} />
+                </Button>
+              )}
             </div>
 
             <ul className={styles.swChannels}>
@@ -108,13 +130,13 @@ export default function SidebarWorkSpace({ data, workspaceId }: SidebarWorkSpace
                     key={ch.id}
                     className={`${styles.swChannel} ${activeChannelId === ch.id ? styles.swSelected : ""} ${hasUnread ? styles.swHasUnread : ""}`}
                     onClick={() => {
-                      setSelected(ch.id);
                       chooseChannelWorkspace(
                         data.id,
                         ch.id,
                         ch.name || "",
                         data.role as WorkspaceMemberRole,
                         ch.role,
+                        ch.isPrivate,
                       );
                     }}
                     title={ch.name}
@@ -148,7 +170,7 @@ export default function SidebarWorkSpace({ data, workspaceId }: SidebarWorkSpace
         onClose={() => {}}
       />
 
-      <WorkspaceMemberModal ref={modalMemberRef} />
+      <ChannelMemberModal ref={modalMemberRef} />
     </aside>
   );
 }

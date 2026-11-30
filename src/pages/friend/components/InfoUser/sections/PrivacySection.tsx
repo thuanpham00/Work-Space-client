@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Modal, Switch, Select, Input, Popconfirm, App } from "antd";
-import { BellOff, Ban, Flag, Trash2 } from "lucide-react";
+import { BellOff, Ban, Trash2 } from "lucide-react";
 import styles from "./PrivacySection.module.scss";
 import CollapsibleSection from "../../../../../components/CollapsibleSection/CollapsibleSection";
 import MenuItemSetting from "../../../../../components/MenuItemSetting/MenuItem";
@@ -107,12 +107,6 @@ const PrivacySection = () => {
           <MenuItemSetting icon={<Ban size={18} />} label="Chặn người dùng này" />
         </Popconfirm>
       )}
-
-      <MenuItemSetting
-        icon={<Flag size={18} />}
-        label="Báo cáo đoạn chat"
-        onClick={() => setReportModalOpen(true)}
-      />
 
       <Popconfirm
         title="Xoá đoạn chat?"

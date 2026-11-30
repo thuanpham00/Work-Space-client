@@ -12,6 +12,7 @@ import { useChannelStore } from "../../../../store/channelStore";
 import Loading from "../../../../components/Loading/Loading";
 import { useChannelSocket } from "../../../../Hooks/local/useChannelSocket";
 import useScrollMessage from "../../../../Hooks/local/useScrollMessage";
+import useScrollAttachments from "../../../../Hooks/local/useScrollAttachments";
 
 export default function DirectChat() {
   const accessToken = useUserStore((app) => app.accessToken);
@@ -37,10 +38,23 @@ export default function DirectChat() {
 
   const { messages, setMessages, fetchConversationDataMore, pagination, scrollToBottom } = useScrollMessage();
 
+  const {
+    attachments,
+    setAttachments,
+    pagination: paginationAttachments,
+    fetchMore,
+    setQuery,
+    query,
+    isFetchingMore,
+  } = useScrollAttachments();
+
   useChannelSocket({
     onMessage: (message) => {
       setMessages((prev) => [message, ...prev]);
       setTimeout(scrollToBottom, 50);
+    },
+    onAttachmentsUpdated: (attachments) => {
+      setAttachments((prev) => [...attachments, ...prev]);
     },
   });
 
@@ -106,6 +120,12 @@ export default function DirectChat() {
             backgroundUrlDM={backgroundUrlDM}
             accentDM={accentDM}
             nickNames={nickNames}
+            attachments={attachments}
+            pagination={paginationAttachments}
+            query={query}
+            setQuery={setQuery}
+            fetchMore={fetchMore}
+            isFetchingMore={isFetchingMore}
           />
         </div>
       </div>

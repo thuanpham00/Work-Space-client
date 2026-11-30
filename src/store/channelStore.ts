@@ -17,6 +17,7 @@ type AppStoreType = {
   workSpaceId: string;
   workSpaceRole: WorkspaceMemberRole | null;
   channelRole: ChannelMemberRole | null;
+  isPrivate: boolean;
 
   chooseChannelFriend: (channelId: string, channelName: string, mode: ModeListFriend) => void;
   chooseChannelWorkspace: (
@@ -25,7 +26,10 @@ type AppStoreType = {
     channelName: string,
     workSpaceRole: WorkspaceMemberRole,
     channelRole: ChannelMemberRole,
+    isPrivate: boolean,
   ) => void;
+
+  updateChannelMeta: (channelName: string, isPrivate: boolean) => void;
   reset: () => void;
 };
 
@@ -37,7 +41,8 @@ export const useChannelStore = create<AppStoreType>()(
       channelName: "",
       channelRole: null,
       workSpaceId: "",
-      workSpaceRole: null, 
+      workSpaceRole: null,
+      isPrivate: false,
 
       chooseChannelFriend: (channelId, channelName, modeListFriend) => {
         set({
@@ -47,10 +52,18 @@ export const useChannelStore = create<AppStoreType>()(
           channelRole: ChannelMemberRole.MEMBER,
           workSpaceId: "",
           workSpaceRole: null,
+          isPrivate: false,
         });
       },
 
-      chooseChannelWorkspace: (workSpaceId, channelId, channelName, workSpaceRole, channelRole) => {
+      chooseChannelWorkspace: (
+        workSpaceId,
+        channelId,
+        channelName,
+        workSpaceRole,
+        channelRole,
+        isPrivate,
+      ) => {
         set({
           modeListFriend: modeListFriend.list,
           channelId,
@@ -58,6 +71,14 @@ export const useChannelStore = create<AppStoreType>()(
           channelRole,
           workSpaceId,
           workSpaceRole,
+          isPrivate,
+        });
+      },
+
+      updateChannelMeta: (channelName, isPrivate) => {
+        set({
+          channelName,
+          isPrivate,
         });
       },
 
@@ -69,6 +90,7 @@ export const useChannelStore = create<AppStoreType>()(
           modeListFriend: modeListFriend.list,
           workSpaceRole: null,
           channelRole: null,
+          isPrivate: false,
         });
       },
     }),

@@ -65,7 +65,7 @@ export const channelApi = {
     });
   },
 
-  update: (channelId: string, data: Partial<ChannelBody>) => {
+  updateInfo: (channelId: string, data: Partial<ChannelBody>) => {
     return Http.patch<SuccessResponse<{ channel: Channel }>>(`/channels/${channelId}`, data);
   },
 

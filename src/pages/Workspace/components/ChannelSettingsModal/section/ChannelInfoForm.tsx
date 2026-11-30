@@ -6,6 +6,7 @@ import type { Channel, ChannelBody } from "../../../../../types/channel.type";
 import styles from "../ChannelSettingsModal.module.scss";
 import SelectorCategoryWorkspace from "../../../../../components/Selector/SelectorCategoryWorkspace";
 import Loading from "../../../../../components/Loading/Loading";
+import { useChannelStore } from "../../../../../store/channelStore";
 
 interface ChannelInfoFormProps {
   channel: Channel;
@@ -13,16 +14,12 @@ interface ChannelInfoFormProps {
   onCancel: () => void;
 }
 
-const defaultJoinHelpText =
-  "Khi bật, kênh sẽ được tự động join mặc định cho thành viên phù hợp trong workspace. Tùy chọn này không áp dụng cho kênh riêng tư.";
-
 const ChannelInfoForm = ({ channel, isLoading, onCancel }: ChannelInfoFormProps) => {
   const [form] = Form.useForm<Partial<ChannelBody>>();
   const { notification } = App.useApp();
   const [loading, setLoading] = useState(false);
   const queryClient = useQueryClient();
-
-  const isPrivate = Form.useWatch("isPrivate", form);
+  const updateChannelMeta = useChannelStore((state) => state.updateChannelMeta);
 
   useEffect(() => {
     if (channel) {
@@ -30,29 +27,29 @@ const ChannelInfoForm = ({ channel, isLoading, onCancel }: ChannelInfoFormProps)
         name: channel.name,
         description: channel.description,
         isPrivate: channel.isPrivate,
-        isDefault: channel.isDefault,
         categoryId: channel.category.id,
       });
     }
   }, [channel, form]);
 
-  useEffect(() => {
-    if (isPrivate) {
-      form.setFieldsValue({ isDefault: false });
-    }
-  }, [form, isPrivate]);
-
   const handleSubmit = async () => {
     try {
       setLoading(true);
       const values = await form.validateFields();
-      await channelApi.update(channel.id, values);
+      await channelApi.updateInfo(channel.id, values);
+
+      updateChannelMeta(values.name ?? channel.name, values.isPrivate ?? channel.isPrivate);
+
       notification.success({
         message: "Đã cập nhật thông tin kênh",
         placement: "topRight",
         duration: 4,
       });
-      queryClient.invalidateQueries({ queryKey: ["channel-detail", channel.id] });
+      queryClient.invalidateQueries({ queryKey: ["channelDetail", channel.id] });
+      queryClient.invalidateQueries({ queryKey: ["workspace", channel.workspaceId] });
+      queryClient.invalidateQueries({ queryKey: ["ChannelRequestList", channel.id] });
+      queryClient.invalidateQueries({ queryKey: ["friendInviteChannel", channel.id] });
+      queryClient.invalidateQueries({ queryKey: ["linkInviteChannel", channel.id] });
     } catch (error) {
       console.error(error);
     } finally {
@@ -97,17 +94,6 @@ const ChannelInfoForm = ({ channel, isLoading, onCancel }: ChannelInfoFormProps)
           <Col span={12}>
             <Form.Item label="Kênh riêng tư" name="isPrivate" valuePropName="checked">
               <Switch />
-            </Form.Item>
-          </Col>
-
-          <Col span={12}>
-            <Form.Item
-              label="Mặc định join"
-              name="isDefault"
-              valuePropName="checked"
-              tooltip={defaultJoinHelpText}
-            >
-              <Switch disabled={Boolean(isPrivate)} />
             </Form.Item>
           </Col>
         </Row>

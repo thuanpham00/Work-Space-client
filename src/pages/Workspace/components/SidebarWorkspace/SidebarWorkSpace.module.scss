@@ -19,12 +19,11 @@
   display: flex;
   flex-direction: column;
   gap: $spacing-sm;
-  margin-bottom: $spacing-md;
 }
 
 .swTitle {
   font-weight: $weight-label;
-  font-size: $font-body-size;
+  font-size: $font-placeholder-size;
   line-height: $lh-heading;
   letter-spacing: $tracking-body;
   color: var(--color-text);
@@ -283,6 +282,7 @@
 .swActionLabel {
   white-space: nowrap;
   line-height: $lh-tight;
+  font-size: $font-caption-small-size;
 }
 
 .swTopicAction {

@@ -3,6 +3,7 @@ import { Menu, type MenuProps, Modal } from "antd";
 import { BellOutlined, InfoCircleOutlined, SettingOutlined, TeamOutlined } from "@ant-design/icons";
 import styles from "./ChannelSettingsModal.module.scss";
 import ChannelInfoForm from "./section/ChannelInfoForm";
+import MemberListChannel from "../../../../components/MemberListChannel/MemberListChannel";
 import { useQuery } from "react-query";
 import { channelApi } from "../../../../apis/channel.api";
 import type { Channel } from "../../../../types/channel.type";
@@ -38,7 +39,6 @@ const items: MenuItem[] = [
     children: [
       { key: "member-list", label: "Danh sách thành viên" },
       { key: "invite", label: "Mời thành viên" },
-      { key: "role", label: "Phân quyền" },
     ],
   },
   {
@@ -90,6 +90,15 @@ const ChannelSettingsModal = forwardRef<ChannelSettingsModalRef, ChannelSettings
         return <ChannelInfoForm channel={channel!} isLoading={isLoading} onCancel={handleCancel} />;
       }
 
+      if (activeKey === "member-list") {
+        return (
+          <div className={styles.memberPanel}>
+            <h3 className={styles.memberPanelTitle}>Danh sách thành viên</h3>
+            <MemberListChannel members={channel?.members ?? []} fill />
+          </div>
+        );
+      }
+
       return (
         <div className={styles.placeholder}>
           <div className={styles.placeholderIcon}>
@@ -113,7 +122,7 @@ const ChannelSettingsModal = forwardRef<ChannelSettingsModalRef, ChannelSettings
         height="90vh"
         centered
         destroyOnClose
-        className={styles.modal}
+        rootClassName={styles.modalRoot}
         title={"Cài đặt kênh"}
       >
         <div className={styles.wrapper}>

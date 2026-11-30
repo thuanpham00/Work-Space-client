@@ -7,6 +7,7 @@ export type WorkspaceType = {
   description: string;
   avatar: string | null;
   ownerId: string;
+  channelCreationPolicy: ChannelCreationPolicy;
   createdAt: string;
   updatedAt: string;
   categories: CategoryWorkspace[];
@@ -36,9 +37,13 @@ export enum WorkspaceMemberStatus {
 }
 
 export enum WorkspaceMemberRole {
-  ADMIN = "ADMIN",
   MEMBER = "MEMBER",
   OWNER = "OWNER",
+}
+
+export enum ChannelCreationPolicy {
+  OWNER_ONLY = "OWNER_ONLY",
+  ALL_MEMBERS = "ALL_MEMBERS",
 }
 
 export enum InviteDenialReason {
