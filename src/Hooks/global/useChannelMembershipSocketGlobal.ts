@@ -3,7 +3,11 @@ import { App } from "antd";
 import { useQueryClient } from "react-query";
 import { useBaseStore } from "../../store/baseStore";
 import { useUserStore } from "../../store/userStore";
-import { SOCKET_LISTEN_EVENT } from "../events";
+import {
+  SOCKET_LISTEN_EVENT,
+  type ChannelUpdatedPayload,
+  type WorkspacePolicyUpdatedPayload,
+} from "../events";
 import type {
   ChannelInviteResolvedPayload,
   ChannelInviteRevokedPayload,
@@ -14,6 +18,7 @@ import type {
   ChannelRequestSentPayload,
   ChannelRequestWithdrawnPayload,
 } from "../../types/channel.type";
+import { useChannelStore } from "../../store/channelStore";
 
 /** Socket membership channel: B nhận resolved, A nhận withdrawn. Mỗi event đều invalidate cache (staleTime 5-15p). */
 export function useChannelMembershipSocketGlobal() {
@@ -21,14 +26,20 @@ export function useChannelMembershipSocketGlobal() {
   const accessToken = useUserStore((state) => state.accessToken);
   const { notification } = App.useApp();
   const queryClient = useQueryClient();
+  const channelId = useChannelStore((state) => state.channelId);
+  const updateChannelMeta = useChannelStore((state) => state.updateChannelMeta);
+  const updateChannelRole = useChannelStore((state) => state.updateChannelRole);
 
   useEffect(() => {
     if (!socket || !accessToken) return;
 
     // Refresh list duyệt + list mời
+    // Link invite cũng nằm chung nhóm: link chỉ tồn tại khi user còn quyền mời
+    // (`canInvite` phụ thuộc `channelRole` + `isPrivate` trong store).
     const invalidateChannelRequest = (channelId: string) => {
       queryClient.invalidateQueries({ queryKey: ["ChannelRequestList", channelId] });
       queryClient.invalidateQueries({ queryKey: ["friendInviteChannel", channelId] });
+      queryClient.invalidateQueries({ queryKey: ["linkInviteChannel", channelId] });
     };
 
     // Refresh sidebar/workspace
@@ -164,6 +175,68 @@ export function useChannelMembershipSocketGlobal() {
       }
     };
 
+    /**
+     * 9. `channel_updated` — server emit cho TỪNG member ACTIVE của channel (room `user:{id}`),
+     *    nên user KHÔNG mở channel cũng phải nhận được → listener phải ở global hook.
+     *
+     *    Payload: `{ id, name, isPrivate, role, workspaceId }`
+     *    (role = role CỦA CHÍNH user nhận; workspaceId = null với DM channel)
+     *    - `channelDetail` → header/empty-state của channel đang mở (tên, icon 🔒/Hash)
+     *    - `workspace`    → sidebar (tên kênh, icon riêng tư) — cần `workspaceId`, KHÔNG phải `data.id`
+     *    - store         → `channelName` / `isPrivate` / `channelRole` cho UI đọc trực tiếp
+     */
+    const handleChannelUpdated = (data: ChannelUpdatedPayload) => {
+      queryClient.invalidateQueries({ queryKey: ["channelDetail", data.id, accessToken] });
+      queryClient.invalidateQueries({ queryKey: ["workspaceList", accessToken] });
+
+      // DM channel không thuộc workspace nào → bỏ qua.
+      if (data.workspaceId) {
+        queryClient.invalidateQueries({ queryKey: ["workspace", data.workspaceId] });
+      }
+
+      invalidateChannelRequest(data.id);
+
+      if (data.id === channelId) {
+        updateChannelMeta(data.name, data.isPrivate);
+      }
+    };
+
+    /**
+     * 10. `channel_member_role_updated` — gán/gỡ quyền admin.
+     *
+     *     Payload giống `channel_updated` nhưng `role` là role MỚI của chính user nhận.
+     *     → invalidate `channelDetail` để danh sách member + badge "Quản trị viên" cập nhật,
+     *       và update `channelRole` trong store để UI gate quyền (gán admin, mời, xóa) chạy đúng.
+     */
+    const handleChannelMemberRoleUpdated = (data: ChannelUpdatedPayload) => {
+      queryClient.invalidateQueries({ queryKey: ["channelDetail", data.id, accessToken] });
+
+      // DM channel không thuộc workspace nào → bỏ qua.
+      if (data.workspaceId) {
+        queryClient.invalidateQueries({ queryKey: ["workspace", data.workspaceId] });
+      }
+
+      invalidateChannelRequest(data.id);
+
+      if (data.id === channelId) {
+        updateChannelMeta(data.name, data.isPrivate);
+        updateChannelRole(data.role);
+      }
+    };
+
+    /**
+     * 11. `workspace_channel_creation_policy_updated` — owner workspace đổi chính sách tạo kênh.
+     *
+     *     Server emit cho từng user ONLINE của workspace qua room `user:{id}` → listener global.
+     *     Payload: `{ workspaceId }`.
+     *     - `workspace`     → `SidebarWorkSpace` đọc `data.channelCreationPolicy` để bật/tắt nút "+ tạo kênh"
+     *     - `workspaceList` → danh sách workspace ở `ListMenu`
+     */
+    const handleWorkspacePolicyUpdated = (data: WorkspacePolicyUpdatedPayload) => {
+      queryClient.invalidateQueries({ queryKey: ["workspace", data.workspaceId] });
+      queryClient.invalidateQueries({ queryKey: ["workspaceList", accessToken] });
+    };
+
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_INVITED, handleChannelInvited);
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_INVITE_REVOKED, handleChannelInviteRevoked);
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_REQUEST_SENT, handleChannelRequestSent);
@@ -175,6 +248,10 @@ export function useChannelMembershipSocketGlobal() {
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_INVITE_WITHDRAWN, handleChannelInviteWithdrawn);
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_REQUEST_WITHDRAWN, handleChannelRequestWithdrawn);
 
+    socket.on(SOCKET_LISTEN_EVENT.CHANNEL_UPDATED, handleChannelUpdated);
+    socket.on(SOCKET_LISTEN_EVENT.CHANNEL_MEMBER_ROLE_UPDATED, handleChannelMemberRoleUpdated);
+    socket.on(SOCKET_LISTEN_EVENT.WORKSPACE_CHANNEL_CREATION_POLICY_UPDATED, handleWorkspacePolicyUpdated);
+
     return () => {
       socket.off(SOCKET_LISTEN_EVENT.CHANNEL_INVITED, handleChannelInvited);
       socket.off(SOCKET_LISTEN_EVENT.CHANNEL_INVITE_REVOKED, handleChannelInviteRevoked);
@@ -185,6 +262,10 @@ export function useChannelMembershipSocketGlobal() {
 
       socket.off(SOCKET_LISTEN_EVENT.CHANNEL_INVITE_WITHDRAWN, handleChannelInviteWithdrawn);
       socket.off(SOCKET_LISTEN_EVENT.CHANNEL_REQUEST_WITHDRAWN, handleChannelRequestWithdrawn);
+
+      socket.off(SOCKET_LISTEN_EVENT.CHANNEL_UPDATED, handleChannelUpdated);
+      socket.off(SOCKET_LISTEN_EVENT.CHANNEL_MEMBER_ROLE_UPDATED, handleChannelMemberRoleUpdated);
+      socket.off(SOCKET_LISTEN_EVENT.WORKSPACE_CHANNEL_CREATION_POLICY_UPDATED, handleWorkspacePolicyUpdated);
     };
-  }, [socket, accessToken, notification, queryClient]);
+  }, [socket, accessToken, notification, queryClient, channelId, updateChannelMeta, updateChannelRole]);
 }

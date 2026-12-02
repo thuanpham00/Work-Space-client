@@ -11,6 +11,7 @@ import type {
   ChannelRequestWithdrawnPayload,
   ChannelUnreadPayload,
 } from "../types/channel.type";
+import type { ChannelMemberRole } from "../types/channel.type";
 import type { Message } from "../types/message.type";
 import type { FriendRequestPayload } from "../types/friend.type";
 
@@ -37,8 +38,25 @@ export interface NotificationReadPayload {
 
 export type ChannelSettingsUpdatedPayload = unknown;
 export type ChannelNicknamesUpdatedPayload = unknown;
-export type ChannelUpdatedPayload = unknown;
 export type ReceiveAttachmentsPayload = unknown;
+
+export type ChannelUpdatedPayload = {
+  id: string;
+  name: string;
+  isPrivate: boolean;
+  role: ChannelMemberRole;
+  workspaceId: string | null;
+};
+
+/**
+ * Payload của `workspace_channel_creation_policy_updated`.
+ *
+ * Server (`emitWorkspaceMembersUpdated` trong `server/src/socket/events/workspace.events.ts`)
+ * emit cho từng user ONLINE của workspace qua room `user:{id}` → payload chỉ cần `workspaceId`.
+ */
+export type WorkspacePolicyUpdatedPayload = {
+  workspaceId: string;
+};
 
 export interface ServerToClientEvents {
   // -- auth / vòng đời (đang xử lý ở App.tsx) --
@@ -52,6 +70,8 @@ export interface ServerToClientEvents {
   channel_settings_updated: ChannelSettingsUpdatedPayload;
   channel_nicknames_updated: ChannelNicknamesUpdatedPayload;
   channel_updated: ChannelUpdatedPayload;
+  channel_member_role_updated: ChannelUpdatedPayload;
+  workspace_channel_creation_policy_updated: WorkspacePolicyUpdatedPayload;
 
   // -- membership (đang xử lý ở useChannelMembershipSocket) --
   channel_invited: ChannelInvitedPayload;
@@ -121,6 +141,8 @@ export const SOCKET_LISTEN_EVENT = {
   CHANNEL_SETTINGS_UPDATED: "channel_settings_updated",
   CHANNEL_NICKNAMES_UPDATED: "channel_nicknames_updated",
   CHANNEL_UPDATED: "channel_updated",
+  CHANNEL_MEMBER_ROLE_UPDATED: "channel_member_role_updated",
+  WORKSPACE_CHANNEL_CREATION_POLICY_UPDATED: "workspace_channel_creation_policy_updated",
   CHANNEL_INVITED: "channel_invited",
   CHANNEL_INVITE_REVOKED: "channel_invite_revoked",
   CHANNEL_REQUEST_SENT: "channel_request_sent",

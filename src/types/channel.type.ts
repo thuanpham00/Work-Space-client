@@ -103,6 +103,14 @@ export type ChannelMember = {
   role: ChannelMemberRole;
 };
 
+// Response của PATCH /channels/:channelId/members/:userId/role
+export type UpdateChannelMemberRoleResponse = {
+  channelId: string;
+  userId: string;
+  role: ChannelMemberRole;
+  updatedById: string;
+};
+
 export type ChannelSearchType = {
   id: string;
   name: string;

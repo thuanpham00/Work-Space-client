@@ -30,6 +30,7 @@ type AppStoreType = {
   ) => void;
 
   updateChannelMeta: (channelName: string, isPrivate: boolean) => void;
+  updateChannelRole: (channelRole: ChannelMemberRole) => void;
   reset: () => void;
 };
 
@@ -79,6 +80,12 @@ export const useChannelStore = create<AppStoreType>()(
         set({
           channelName,
           isPrivate,
+        });
+      },
+
+      updateChannelRole: (channelRole) => {
+        set({
+          channelRole,
         });
       },
 

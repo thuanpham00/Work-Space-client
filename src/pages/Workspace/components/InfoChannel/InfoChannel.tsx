@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Settings } from "lucide-react";
-import { Button } from "antd";
+import { Button, Tooltip } from "antd";
 import styles from "./InfoChannel.module.scss";
 import type { Channel, ChannelMemberNickname, ChannelMember } from "../../../../types/channel.type";
 import CustomizeChannel from "../../../../components/CustomizeChannel/CustomizeChannel";
@@ -49,13 +49,11 @@ export default function InfoChannel({
     <aside className={styles.infoChannelSidebar}>
       <div className={styles.panelHeader}>
         <span className={styles.panelTitle}>Thông tin kênh</span>
-        <Button
-          type="text"
-          icon={<Settings size={18} />}
-          onClick={handleOpenSettings}
-          className={styles.settingsBtn}
-          title="Cài đặt kênh"
-        />
+        <Tooltip title="Cài đặt kênh">
+          <Button type="text" onClick={handleOpenSettings} className={styles.settingsBtn}>
+            <Settings size={18} />
+          </Button>
+        </Tooltip>
       </div>
 
       <CustomizeChannel

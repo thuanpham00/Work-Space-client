@@ -75,6 +75,13 @@
   cursor: pointer;
 }
 
+.swTitleActions {
+  display: flex;
+  align-items: center;
+  gap: $spacing-xs;
+  flex-shrink: 0;
+}
+
 .swList {
   flex: 1;
   min-height: 0;

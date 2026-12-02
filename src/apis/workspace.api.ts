@@ -1,6 +1,6 @@
 import type { CategoryChannel, CategoryChannelBody } from "../types/categoryChannel.type";
 import type { SuccessResponse } from "../types/utils.type";
-import type { WorkspaceType } from "../types/workspace.type";
+import type { ChannelCreationPolicy, WorkspaceType } from "../types/workspace.type";
 import Http from "../utils/http";
 
 export const workspaceAPI = {
@@ -33,6 +33,13 @@ export const workspaceAPI = {
   deleteCategory: (categoryId: string) => {
     return Http.delete<SuccessResponse<{ category: CategoryChannel }>>(
       `/workspaces/categories/${categoryId}`,
+    );
+  },
+
+  updateChannelCreationPolicy: (workspaceId: string, policy: ChannelCreationPolicy) => {
+    return Http.patch<SuccessResponse<{ workspace: WorkspaceType }>>(
+      `/workspaces/${workspaceId}/channel-creation-policy`,
+      { policy },
     );
   },
 };

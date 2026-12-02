@@ -17,7 +17,6 @@ const MARK_READ_THROTTLE_MS = 800;
 export function useChannelSocket({ onMessage, onAttachmentsUpdated }: UseChannelSocketOptions) {
   const socket = useBaseStore((state) => state.socket);
   const channelId = useChannelStore((state) => state.channelId);
-  const workSpaceId = useChannelStore((state) => state.workSpaceId);
   const accessToken = useUserStore((state) => state.accessToken);
   const currentUserId = useUserStore((state) => state.user?.id);
 
@@ -110,10 +109,6 @@ export function useChannelSocket({ onMessage, onAttachmentsUpdated }: UseChannel
       queryClient.invalidateQueries({ queryKey: ["channelDetail", channelId, accessToken] });
     };
 
-    const handleRefreshWorkspace = () => {
-      queryClient.invalidateQueries({ queryKey: ["workspace", workSpaceId] });
-    };
-
     if (socket.connected) joinChannel();
 
     // chưa kết nối thì lắng nghe sự kiện "connect" để join channel
@@ -124,7 +119,6 @@ export function useChannelSocket({ onMessage, onAttachmentsUpdated }: UseChannel
 
     socket.on("channel_settings_updated", handleRefreshChannelSettings);
     socket.on("channel_nicknames_updated", handleRefreshChannelSettings);
-    socket.on("channel_updated", handleRefreshWorkspace);
 
     return () => {
       socket.off("connect", joinChannel);
@@ -134,7 +128,6 @@ export function useChannelSocket({ onMessage, onAttachmentsUpdated }: UseChannel
 
       socket.off("channel_settings_updated", handleRefreshChannelSettings);
       socket.off("channel_nicknames_updated", handleRefreshChannelSettings);
-      socket.off("channel_updated", handleRefreshWorkspace);
 
       // Gửi nốt mốc đọc còn pending trước khi rời channel.
       flushMarkRead();
@@ -143,5 +136,5 @@ export function useChannelSocket({ onMessage, onAttachmentsUpdated }: UseChannel
         socket.emit("leave_channel", channelId);
       }
     };
-  }, [socket, channelId, accessToken, workSpaceId, currentUserId, flushMarkRead]);
+  }, [socket, channelId, accessToken, currentUserId, flushMarkRead]);
 }

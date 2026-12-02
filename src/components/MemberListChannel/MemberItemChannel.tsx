@@ -1,10 +1,13 @@
 import { useCallback, useState } from "react";
 import { MessageSquare, MoreHorizontal, ShieldCheck, ShieldMinus, UserMinus, UserX } from "lucide-react";
-import { Dropdown, type MenuProps } from "antd";
+import { App, Dropdown, type MenuProps } from "antd";
+import { useMutation } from "react-query";
 import AvatarFallback from "../AvatarFallback/AvatarFallback";
 import { ChannelMemberRole, type ChannelMember } from "../../types/channel.type";
 import { useChannelStore } from "../../store/channelStore";
+import { channelApi } from "../../apis/channel.api";
 import styles from "./MemberListChannel.module.scss";
+import { useUserStore } from "../../store/userStore";
 
 interface MemberItemChannelProps {
   member: ChannelMember;
@@ -12,14 +15,30 @@ interface MemberItemChannelProps {
 }
 
 export default function MemberItemChannel({ member, showMenu = true }: MemberItemChannelProps) {
-  // Menu đang mở: giữ trạng thái hover của dòng để không mất ngữ cảnh
-  // khi con trỏ rời khỏi dòng để bấm vào menu.
+  const { notification } = App.useApp();
+
   const [menuOpen, setMenuOpen] = useState(false);
   // Role của người đang xem: chỉ channel OWNER mới được phân quyền / xóa thành viên.
   const viewerRole = useChannelStore((state) => state.channelRole);
+  const channelId = useChannelStore((state) => state.channelId);
+  const userId = useUserStore((state) => state.user?.id);
   const isChannelOwner = viewerRole === ChannelMemberRole.OWNER;
-  // Không cho tự quản lý chính mình.
   const canManageMember = isChannelOwner && member.role !== ChannelMemberRole.OWNER;
+
+  const updateRoleMutation = useMutation({
+    mutationFn: ({ userId, role }: { userId: string; role: ChannelMemberRole }) =>
+      channelApi.updateMemberRole(channelId, userId, role),
+    onSuccess: (_data, variables) => {
+      notification.success({
+        message:
+          variables.role === ChannelMemberRole.ADMIN
+            ? "Đã gán quyền admin cho thành viên"
+            : "Đã gỡ quyền admin khỏi thành viên",
+        placement: "topRight",
+        duration: 4,
+      });
+    },
+  });
 
   const getMemberMenuItems = useCallback(
     (target: ChannelMember): MenuProps["items"] => {
@@ -50,7 +69,15 @@ export default function MemberItemChannel({ member, showMenu = true }: MemberIte
           key: "role",
           label: isTargetAdmin ? "Gỡ quyền admin" : "Gán quyền admin",
           icon: isTargetAdmin ? <ShieldMinus size={16} /> : <ShieldCheck size={16} />,
-          onClick: () => console.log(isTargetAdmin ? "Gỡ quyền admin" : "Gán quyền admin", target.userId),
+          disabled: updateRoleMutation.isLoading,
+          onClick: () => {
+            updateRoleMutation.mutate({
+              userId: target.userId,
+              role: isTargetAdmin ? ChannelMemberRole.MEMBER : ChannelMemberRole.ADMIN,
+            });
+            // Đóng menu sau khi chọn để không giữ trạng thái hover lâu
+            setMenuOpen(false);
+          },
         },
         {
           key: "kick",
@@ -61,7 +88,7 @@ export default function MemberItemChannel({ member, showMenu = true }: MemberIte
         },
       ];
     },
-    [canManageMember],
+    [canManageMember, updateRoleMutation],
   );
 
   const roleDesc =
@@ -73,19 +100,14 @@ export default function MemberItemChannel({ member, showMenu = true }: MemberIte
 
   return (
     <div className={`${styles.memberItem} ${menuOpen ? styles.memberItemActive : ""}`}>
-      <AvatarFallback
-        src={member.avatar}
-        alt={member.fullName}
-        size={32}
-        showStatus={false}
-      />
+      <AvatarFallback src={member.avatar} alt={member.fullName} size={32} showStatus={false} />
 
       <div className={styles.memberInfo}>
-        <span className={styles.memberName}>{member.fullName}</span>
+        <span className={styles.memberName}>{member.fullName} {userId === member.userId ? "(Bạn)" : ""}</span>
         <span className={styles.memberDesc}>{roleDesc}</span>
       </div>
 
-      {showMenu && (
+      {showMenu && userId !== member.userId && (
         <Dropdown
           menu={{ items: getMemberMenuItems(member) }}
           trigger={["click"]}

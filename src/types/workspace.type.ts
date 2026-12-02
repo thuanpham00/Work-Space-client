@@ -46,6 +46,10 @@ export enum ChannelCreationPolicy {
   ALL_MEMBERS = "ALL_MEMBERS",
 }
 
+export interface UpdateChannelCreationPolicyBody {
+  policy: ChannelCreationPolicy;
+}
+
 export enum InviteDenialReason {
   OK = "OK",
   ALREADY_MEMBER = "ALREADY_MEMBER",

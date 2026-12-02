@@ -4,6 +4,7 @@ import type {
   Channel,
   ChannelBody,
   ChannelConfig,
+  ChannelMemberRole,
   ChannelNicknamesBody,
   ChannelProfile,
   ChannelRequestItem,
@@ -11,6 +12,7 @@ import type {
   ChannelUnread,
   InfoStatusChannelResponse,
   InviteUserToChannelBody,
+  UpdateChannelMemberRoleResponse,
 } from "../types/channel.type";
 import type { Media } from "../types/media.type";
 import type { Message } from "../types/message.type";
@@ -123,6 +125,13 @@ export const channelApi = {
   rejectJoinRequest: (channelId: string, userId: string) => {
     return Http.post<SuccessResponse<InfoStatusChannelResponse>>(
       `/channels/${channelId}/requests/${userId}/reject`,
+    );
+  },
+
+  updateMemberRole: (channelId: string, userId: string, role: ChannelMemberRole) => {
+    return Http.patch<SuccessResponse<UpdateChannelMemberRoleResponse>>(
+      `/channels/${channelId}/members/${userId}/role`,
+      { role },
     );
   },
 

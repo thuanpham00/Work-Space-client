@@ -239,13 +239,14 @@ const ChannelMemberModal = forwardRef<WorkspaceMemberModalRef>((_, ref) => {
   const channelId = useChannelStore((app) => app.channelId);
   const channelName = useChannelStore((app) => app.channelName);
   const isPrivate = useChannelStore((app) => app.isPrivate);
-  const isAdminChannel = channelRole === ChannelMemberRole.ADMIN;
+  const isAdminChannelOrOwner =
+    channelRole === ChannelMemberRole.ADMIN || channelRole === ChannelMemberRole.OWNER;
 
   // Quyền theo nghiệp vụ:
   // - Mời bạn bè (cấp quyền truy cập): Admin mọi kênh, Member chỉ kênh public
   // - Lời duyệt (duyệt/từ chối): chỉ Admin ở mọi kênh
-  const canInvite = isAdminChannel || !isPrivate;
-  const canApprove = isAdminChannel;
+  const canInvite = isAdminChannelOrOwner || !isPrivate;
+  const canApprove = isAdminChannelOrOwner;
   const hasAnyTab = canInvite || canApprove;
 
   const [open, setOpen] = useState(false);

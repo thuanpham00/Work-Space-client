@@ -177,6 +177,9 @@
   height: 100%;
   min-height: 0;
   padding: $spacing-lg $spacing-xl;
+  // box-sizing: border-box để padding nằm trong bề rộng khung, không tràn sang
+  // mép phải và làm lệch so với form mẫu workspace
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   background: var(--color-bg);
@@ -228,9 +231,24 @@
 }
 
 .infoForm {
-  height: 100%;
-  padding: 8px 4px;
+  // height: 100% khoá cứng chiều cao form khiến nội dung dài bị tràn ra ngoài
+  // và nút "Lưu thay đổi" bị đẩy/cắt ở đáy khung. min-height giúp form bám theo
+  // khung nhưng vẫn co giãn khi nội dung dài hơn.
+  min-height: 100%;
   box-sizing: border-box;
+}
+
+// Grid thay cho Row/Col của antd: Row gutter sinh margin-inline âm (-8px) và
+// padding-inline trên Col, làm field lệch mép so với khung form và với hàng
+// nút "Lưu thay đổi" nằm ngoài Row.
+.infoGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: $spacing-md;
+}
+
+.infoGridFull {
+  grid-column: 1 / -1;
 }
 
 .infoTitle {
@@ -243,9 +261,18 @@
 .formActions {
   display: flex;
   justify-content: flex-end;
-  gap: 12px;
-  margin-top: 8px;
-  padding-top: 16px;
+  align-items: center;
+  gap: $spacing-sm;
+  margin-top: $spacing-md;
+  padding-top: $spacing-md;
+  border-top: 1px solid var(--color-bg-secondary);
+}
+
+// Gợi ý read-only: MEMBER xem form nhưng không sửa được.
+.readonlyHint {
+  margin-right: auto;
+  font-size: $font-caption-size;
+  color: var(--color-text-secondary);
 }
 
 .placeholder {

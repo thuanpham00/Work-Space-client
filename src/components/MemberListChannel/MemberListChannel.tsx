@@ -1,7 +1,14 @@
-import type { CSSProperties } from "react";
-import type { ChannelMember } from "../../types/channel.type";
+import { useMemo, type CSSProperties } from "react";
+import { ChannelMemberRole, type ChannelMember } from "../../types/channel.type";
 import MemberItemChannel from "./MemberItemChannel";
 import styles from "./MemberListChannel.module.scss";
+
+// Thứ tự hiển thị: OWNER -> ADMIN -> MEMBER
+const ROLE_ORDER: Record<ChannelMemberRole, number> = {
+  [ChannelMemberRole.OWNER]: 0,
+  [ChannelMemberRole.ADMIN]: 1,
+  [ChannelMemberRole.MEMBER]: 2,
+};
 
 interface MemberListChannelProps {
   members: ChannelMember[];
@@ -25,13 +32,22 @@ export default function MemberListChannel({
 }: MemberListChannelProps) {
   const scrollStyle: CSSProperties | undefined = maxHeight === undefined ? undefined : { maxHeight };
 
+  const sortMembersOrderByRole = useMemo(() => {
+    return [...members].sort((a, b) => {
+      const orderA = ROLE_ORDER[a.role] ?? ROLE_ORDER[ChannelMemberRole.MEMBER];
+      const orderB = ROLE_ORDER[b.role] ?? ROLE_ORDER[ChannelMemberRole.MEMBER];
+      if (orderA !== orderB) return orderA - orderB;
+      return a.fullName.localeCompare(b.fullName);
+    });
+  }, [members]);
+
   return (
     <div
       className={`${styles.memberList} ${fill ? styles.memberListFill : ""} ${className ?? ""}`}
       style={style}
     >
       <div className={styles.memberScrollArea} style={scrollStyle}>
-        {members.map((member) => (
+        {sortMembersOrderByRole.map((member) => (
           <MemberItemChannel key={member.userId} member={member} showMenu={showMenu} />
         ))}
       </div>

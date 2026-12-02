@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/preserve-manual-memoization */
 import { useMemo, useRef } from "react";
 import styles from "./SidebarWorkSpace.module.scss";
 import {
@@ -7,7 +6,7 @@ import {
   type WorkspaceType,
 } from "../../../../types/workspace.type";
 import { Button, Tooltip } from "antd";
-import { FolderPlus, Hash, Lock, Pencil, Plus, UserRoundPlus } from "lucide-react";
+import { FolderPlus, Hash, Lock, Pencil, Plus, Settings, UserRoundPlus } from "lucide-react";
 import { CategoryChannelModal } from "../CategoryChannelModal/CategoryChannelModal";
 import { queryClient } from "../../../../main";
 import { useChannelStore } from "../../../../store/channelStore";
@@ -15,6 +14,9 @@ import type { WorkspaceMemberModalRef } from "../ChannelMemberModal/ChannelMembe
 import ChannelMemberModal from "../ChannelMemberModal/ChannelMemberModal";
 import { ChannelModal } from "../ChannelModal/ChannelModal";
 import { useUnreadStore } from "../../../../store/unreadStore";
+import WorkspaceSettingsModal, {
+  type WorkspaceSettingsModalRef,
+} from "../WorkspaceSettingsModal/WorkspaceSettingsModal";
 
 interface SidebarWorkSpaceProps {
   data: WorkspaceType;
@@ -25,12 +27,16 @@ export default function SidebarWorkSpace({ data, workspaceId }: SidebarWorkSpace
   const modalCategoryChannelRef = useRef<CategoryChannelModal>(null);
   const modalChannelRef = useRef<ChannelModal>(null);
   const modalMemberRef = useRef<WorkspaceMemberModalRef>(null);
+  const modalWorkspaceSettingsRef = useRef<WorkspaceSettingsModalRef>(null);
   const byChannelId = useUnreadStore((app) => app.byChannelId);
   const channelId = useChannelStore((app) => app.channelId);
   const workSpaceIdInStore = useChannelStore((app) => app.workSpaceId);
+  const workSpaceRoleInStore = useChannelStore((app) => app.workSpaceRole);
   const chooseChannelWorkspace = useChannelStore((app) => app.chooseChannelWorkspace);
 
-  const isWorkspaceOwner = data.role === WorkspaceMemberRole.OWNER;
+  const workSpaceRole = workSpaceIdInStore === workspaceId ? workSpaceRoleInStore : data.role;
+
+  const isWorkspaceOwner = workSpaceRole === WorkspaceMemberRole.OWNER;
   const canCreateChannel =
     isWorkspaceOwner || data.channelCreationPolicy === ChannelCreationPolicy.ALL_MEMBERS;
 
@@ -59,16 +65,31 @@ export default function SidebarWorkSpace({ data, workspaceId }: SidebarWorkSpace
       <div className={styles.swTop}>
         <div className={styles.swTitleRow}>
           <div className={styles.swTitle}>{data.name}</div>
-          <Tooltip title="Thành viên workspace">
-            <Button
-              type="text"
-              className={styles.swMemberBtn}
-              onClick={() => modalMemberRef.current?.handleOpen()}
-              aria-label="Xem thành viên workspace"
-            >
-              <UserRoundPlus size={18} />
-            </Button>
-          </Tooltip>
+          <div className={styles.swTitleActions}>
+            {isWorkspaceOwner && (
+              <Tooltip title="Cài đặt workspace">
+                <Button
+                  type="text"
+                  onClick={() => modalWorkspaceSettingsRef.current?.handleOpen()}
+                  className={styles.swMemberBtn}
+                  title="Cài đặt workspace"
+                  aria-label="Cài đặt workspace"
+                >
+                  <Settings size={18} />
+                </Button>
+              </Tooltip>
+            )}
+            <Tooltip title="Thành viên của kênh">
+              <Button
+                type="text"
+                className={styles.swMemberBtn}
+                onClick={() => modalMemberRef.current?.handleOpen()}
+                aria-label="Xem thành viên kênh"
+              >
+                <UserRoundPlus size={18} />
+              </Button>
+            </Tooltip>
+          </div>
         </div>
 
         {(isWorkspaceOwner || canCreateChannel) && (
@@ -171,6 +192,12 @@ export default function SidebarWorkSpace({ data, workspaceId }: SidebarWorkSpace
       />
 
       <ChannelMemberModal ref={modalMemberRef} />
+
+      <WorkspaceSettingsModal
+        ref={modalWorkspaceSettingsRef}
+        workspaceId={workspaceId}
+        workspaceName={data.name}
+      />
     </aside>
   );
 }

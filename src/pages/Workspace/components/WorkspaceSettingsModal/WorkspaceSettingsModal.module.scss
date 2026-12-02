@@ -1,0 +1,251 @@
+@use "../../../../styles/variables" as *;
+@use "../../../../styles/mixins" as *;
+
+.modalRoot {
+  :global {
+    .ant-modal-wrap {
+      overflow: hidden;
+    }
+
+    .ant-modal {
+      width: 90vw !important;
+      max-width: 1400px;
+      height: 90vh !important;
+      margin: 0 auto;
+      padding-bottom: 0;
+      overflow: hidden;
+    }
+
+    .ant-modal-container {
+      height: 100%;
+      min-height: 0;
+      padding: 0 !important;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-radius: $radius-md;
+      background-color: var(--color-bg);
+    }
+
+    .ant-modal-header {
+      flex-shrink: 0;
+      margin-bottom: 0;
+      padding: $spacing-md;
+      background: var(--color-bg);
+      border-bottom: 1px solid var(--color-bg-secondary);
+    }
+
+    .ant-modal-title {
+      font-size: $font-body-size;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--color-text);
+      padding-inline-end: 0px;
+    }
+
+    .ant-modal-body {
+      flex: 1;
+      min-height: 0;
+      padding: 0 !important;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .ant-modal-close {
+      top: 18px;
+      inset-inline-end: $spacing-xl;
+      width: 32px;
+      height: 32px;
+    }
+  }
+}
+
+.wrapper {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  gap: $spacing-md;
+  background: var(--color-bg);
+}
+
+.menu {
+  width: 240px;
+  min-width: 240px;
+  height: 100%;
+  padding: $spacing-sm;
+  background: var(--color-bg);
+  border-radius: $radius-md;
+  border: none !important;
+
+  :global {
+    .ant-menu {
+      background: transparent !important;
+      border-inline-end: none !important;
+    }
+
+    .ant-menu-item {
+      height: 40px !important;
+      line-height: 40px !important;
+      margin: 4px 0 !important;
+      padding-inline: 12px !important;
+      border-radius: $radius-sm;
+      color: var(--color-text-secondary);
+      transition-property: background-color, color, border-color;
+      transition-duration: 0.15s;
+      transition-timing-function: ease;
+
+      &:hover {
+        background-color: $row-hover-bg !important;
+        color: var(--color-text) !important;
+      }
+    }
+
+    .ant-menu-item-selected {
+      background-color: $selected-bg-light !important;
+      color: $surface-inverse-text !important;
+
+      span,
+      a {
+        color: $surface-inverse-text !important;
+      }
+
+      @media (hover: hover) {
+        &:hover {
+          background-color: $selected-hover-bg-light !important;
+          color: $surface-inverse-text !important;
+        }
+      }
+    }
+  }
+}
+
+.content {
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+  padding: $spacing-lg $spacing-xl;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+  border-left: 1px solid var(--color-bg-secondary) !important;
+  overflow-y: auto;
+  transition:
+    background-color $transition-normal,
+    border-color $transition-normal;
+
+  // Custom scrollbar
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: var(--color-bg-secondary);
+    border-radius: $radius-sm;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+// Form cài đặt workspace
+.settingForm {
+  width: 100%;
+}
+
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: $spacing-sm;
+  margin-top: $spacing-md;
+  padding-top: $spacing-md;
+  border-top: 1px solid var(--color-bg-secondary);
+}
+
+// Placeholder styles - sẽ được thay thế khi implement content
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  text-align: center;
+  padding: 40px;
+  gap: 12px;
+}
+
+.placeholderIcon {
+  font-size: 48px;
+  color: var(--color-primary);
+  opacity: 0.5;
+  margin-bottom: 8px;
+}
+
+.placeholderTitle {
+  font-size: $font-h3-size;
+  font-weight: 600;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.placeholderDesc {
+  font-size: $font-label-size;
+  color: var(--color-text-secondary);
+  margin: 0;
+
+  strong {
+    color: var(--color-primary);
+    font-weight: 600;
+    padding: 2px 8px;
+    background: var(--color-bg-secondary);
+    border-radius: $radius-sm;
+  }
+}
+
+.placeholderBadge {
+  margin-top: 16px;
+  padding: 6px 16px;
+  background: $selected-bg-light;
+  color: $surface-inverse-text;
+  border-radius: $radius-full;
+  font-size: $font-caption-size;
+  font-weight: 500;
+}
+
+// Responsive
+@media (max-width: 768px) {
+  .modalRoot {
+    :global {
+      .ant-modal-wrap {
+        overflow: auto;
+      }
+
+      .ant-modal {
+        height: auto !important;
+        max-height: 90vh;
+        margin: $spacing-sm auto;
+      }
+    }
+  }
+
+  .wrapper {
+    flex-direction: column;
+    height: auto;
+    min-height: 70vh;
+  }
+
+  .menu {
+    width: 100%;
+    min-width: 100%;
+  }
+
+  .content {
+    width: 100%;
+    min-height: 300px;
+  }
+}
