@@ -28,6 +28,15 @@
   }
 }
 
+.ant-input-affix-wrapper {
+  > .ant-input {
+    &:focus-visible {
+      outline: none !important;
+      outline-offset: 0 !important;
+    }
+  }
+}
+
 input.ant-input:-webkit-autofill,
 input.ant-input:-webkit-autofill:hover,
 input.ant-input:-webkit-autofill:focus,

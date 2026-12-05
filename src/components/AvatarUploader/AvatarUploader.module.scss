@@ -1,0 +1,101 @@
+@use "../../styles/variables" as *;
+@use "../../styles/mixins" as *;
+
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $spacing-md;
+  width: 100%;
+}
+
+.avatarButton {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: none;
+  border-radius: $radius-full;
+  background: transparent;
+  overflow: hidden;
+  cursor: pointer;
+  line-height: 0;
+  transition: box-shadow $transition-fast;
+
+  @include hoverable {
+    &:hover {
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 35%, transparent);
+    }
+  }
+}
+
+/**
+ * Input file ẩn nhưng VẪN focusable.
+ *
+ * Dùng `opacity: 0` + kích thước 1px thay vì thuộc tính `hidden` (ẩn = bị gỡ
+ * khỏi tab order) → bàn phím vẫn tới được ô upload, và `:focus-within` báo
+ * hiệu trạng thái focus.
+ */
+.hiddenInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+  opacity: 0;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-full;
+  background-color: rgb(0 0 0 / 0.45);
+  color: #ffffff;
+  font-size: 26px;
+  opacity: 0;
+  transition: opacity $transition-fast;
+  pointer-events: none;
+
+  @include hoverable {
+    .avatarButton:hover & {
+      opacity: 1;
+    }
+  }
+
+  // Bàn phím: focus vào input ẩn là phải thấy được lớp phủ.
+  .avatarButton:focus-within & {
+    opacity: 1;
+  }
+}
+
+.overlayLoading {
+  opacity: 1;
+}
+
+// Focus ring đặt trên chính vòng avatar (input nằm bên trong label).
+.avatarButton:focus-within {
+  outline: $focus-ring-width solid $focus-ring-color;
+  outline-offset: $focus-ring-offset;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.hint {
+  font-size: $font-caption-small-size;
+  color: var(--color-text-secondary);
+  text-align: center;
+  line-height: $lh-body;
+  margin: 0;
+}

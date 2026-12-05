@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { useUnreadStore } from "../../store/unreadStore";
 import { useUserStore } from "../../store/userStore";
 
-export function useUnreadChannels() {
+export function useLoadUnreadChannels() {
   const token = useUserStore((state) => state.accessToken);
   const loadDataUnreadChannel = useUnreadStore((state) => state.loadDataUnreadChannel);
 

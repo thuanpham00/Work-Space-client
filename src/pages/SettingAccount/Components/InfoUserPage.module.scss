@@ -14,19 +14,13 @@
   align-items: center;
   gap: $spacing-md;
   padding-top: $spacing-sm;
-}
 
-.avatar {
-  width: 96px;
-  height: 96px;
-  border-radius: $radius-full;
-  object-fit: cover;
-  border: 2px solid var(--color-bg-secondary);
-  transition: border-color $transition-normal;
-}
-
-.uploadButton {
-  width: 100%;
+  h3 {
+    font-size: $font-label-size;
+    font-weight: $weight-heading;
+    color: var(--color-text);
+    margin: 0;
+  }
 }
 
 .form {

@@ -1,6 +1,11 @@
 import type { CategoryChannel, CategoryChannelBody } from "../types/categoryChannel.type";
+import type { Media } from "../types/media.type";
 import type { SuccessResponse } from "../types/utils.type";
-import type { ChannelCreationPolicy, WorkspaceType } from "../types/workspace.type";
+import type {
+  UpdateWorkspaceBodyType,
+  WorkspaceMembersTree,
+  WorkspaceType,
+} from "../types/workspace.type";
 import Http from "../utils/http";
 
 export const workspaceAPI = {
@@ -11,6 +16,13 @@ export const workspaceAPI = {
   getWorkspaceById: (workspaceId: string) => {
     return Http.get<SuccessResponse<{ workspace: WorkspaceType }>>(
       `/workspaces/${workspaceId}`,
+      { silentOnError: true },
+    );
+  },
+
+  getWorkspaceMembersTree: (workspaceId: string) => {
+    return Http.get<SuccessResponse<{ membersTree: WorkspaceMembersTree }>>(
+      `/workspaces/${workspaceId}/members-tree`,
       { silentOnError: true },
     );
   },
@@ -36,10 +48,15 @@ export const workspaceAPI = {
     );
   },
 
-  updateChannelCreationPolicy: (workspaceId: string, policy: ChannelCreationPolicy) => {
-    return Http.patch<SuccessResponse<{ workspace: WorkspaceType }>>(
-      `/workspaces/${workspaceId}/channel-creation-policy`,
-      { policy },
-    );
+  updateWorkspace: (workspaceId: string, data: UpdateWorkspaceBodyType) => {
+    return Http.patch<SuccessResponse<{ workspace: WorkspaceType }>>(`/workspaces/${workspaceId}`, data);
+  },
+
+  uploadAvatar: (workspaceId: string, file: FormData) => {
+    return Http.post<SuccessResponse<Media>>(`/workspaces/${workspaceId}/upload`, file, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
   },
 };

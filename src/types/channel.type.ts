@@ -109,6 +109,8 @@ export type UpdateChannelMemberRoleResponse = {
   userId: string;
   role: ChannelMemberRole;
   updatedById: string;
+  /** false = role đã đúng sẵn, không có thay đổi nào (server không tạo notification) */
+  changed: boolean;
 };
 
 export type ChannelSearchType = {

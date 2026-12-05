@@ -96,14 +96,16 @@ export default function ChannelChat() {
             pagination={pagination}
             fetchConversationDataMore={fetchConversationDataMore}
             accentDM={accentChannel as string}
+            backgroundUrl={backgroundUrlChannel as string}
             emptyState={{
               mode: "group",
               name: dataChannelDetail.name,
               subtitle: dataChannelDetail.description,
               isPrivate: dataChannelDetail.isPrivate,
             }}
-          />
-          <Composer channelId={channelId} />
+          >
+            <Composer channelId={channelId} />
+          </Messages>
         </div>
 
         <div

@@ -8,7 +8,6 @@ import {
 import { Button, Tooltip } from "antd";
 import { FolderPlus, Hash, Lock, Pencil, Plus, Settings, UserRoundPlus } from "lucide-react";
 import { CategoryChannelModal } from "../CategoryChannelModal/CategoryChannelModal";
-import { queryClient } from "../../../../main";
 import { useChannelStore } from "../../../../store/channelStore";
 import type { WorkspaceMemberModalRef } from "../ChannelMemberModal/ChannelMemberModal";
 import ChannelMemberModal from "../ChannelMemberModal/ChannelMemberModal";
@@ -55,10 +54,6 @@ export default function SidebarWorkSpace({ data, workspaceId }: SidebarWorkSpace
       : firstChannelId;
 
   if (!data) return null;
-
-  const refreshDataWorkspaceDetail = () => {
-    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId] });
-  };
 
   return (
     <aside className={styles.swSidebar}>
@@ -179,17 +174,9 @@ export default function SidebarWorkSpace({ data, workspaceId }: SidebarWorkSpace
         ))}
       </div>
 
-      <CategoryChannelModal
-        ref={modalCategoryChannelRef}
-        onSubmitOk={() => refreshDataWorkspaceDetail()}
-        onClose={() => {}}
-      />
+      <CategoryChannelModal ref={modalCategoryChannelRef} onClose={() => {}} />
 
-      <ChannelModal
-        ref={modalChannelRef}
-        onSubmitOk={() => refreshDataWorkspaceDetail()}
-        onClose={() => {}}
-      />
+      <ChannelModal ref={modalChannelRef} onClose={() => {}} />
 
       <ChannelMemberModal ref={modalMemberRef} />
 

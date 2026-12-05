@@ -4,6 +4,7 @@ import type { Rule } from "antd/es/form";
 import React, { useEffect, useImperativeHandle, useMemo, useState } from "react";
 import { useQuery } from "react-query";
 import type { ChannelBody } from "../../../../types/channel.type";
+import { ChannelCreationPolicy, WorkspaceMemberRole } from "../../../../types/workspace.type";
 import { channelApi } from "../../../../apis/channel.api";
 import { workspaceAPI } from "../../../../apis/workspace.api";
 import SelectorCategoryWorkspace from "../../../../components/Selector/SelectorCategoryWorkspace";
@@ -15,7 +16,7 @@ export interface ChannelModal {
 }
 interface ChannelModalProps {
   onClose: () => void;
-  onSubmitOk: () => void;
+  onSubmitOk?: () => void;
 }
 
 export const ChannelModal = React.forwardRef(({ onClose, onSubmitOk }: ChannelModalProps, ref) => {
@@ -32,6 +33,14 @@ export const ChannelModal = React.forwardRef(({ onClose, onSubmitOk }: ChannelMo
   });
 
   const categories = useMemo(() => workspaceDetail?.data.data.workspace.categories ?? [], [workspaceDetail]);
+
+  // Được tạo channel khi là OWNER workspace, hoặc workspace mở policy cho tất cả member.
+  const canManage = useMemo(() => {
+    const workspace = workspaceDetail?.data.data.workspace;
+    if (!workspace) return false;
+    if (workspace.role === WorkspaceMemberRole.OWNER) return true;
+    return workspace.channelCreationPolicy === ChannelCreationPolicy.ALL_MEMBERS;
+  }, [workspaceDetail]);
 
   useImperativeHandle<any, ChannelModal>(
     ref,
@@ -66,7 +75,7 @@ export const ChannelModal = React.forwardRef(({ onClose, onSubmitOk }: ChannelMo
       const data = await form.validateFields();
 
       await channelApi.create(data);
-      onSubmitOk();
+      onSubmitOk?.();
       handleClose();
     } finally {
       setLoading(false);
@@ -100,7 +109,7 @@ export const ChannelModal = React.forwardRef(({ onClose, onSubmitOk }: ChannelMo
           </Form.Item>
 
           <Col span={12}>
-            <SelectorCategoryWorkspace workspaceId={workspaceId} visible={visible} />
+            <SelectorCategoryWorkspace workspaceId={workspaceId} visible={visible} canManage={canManage} />
           </Col>
 
           <Col span={12}>

@@ -132,28 +132,35 @@
   background: var(--color-bg);
   border-left: 1px solid var(--color-bg-secondary) !important;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  @include custom-scrollbar;
+
   transition:
     background-color $transition-normal,
     border-color $transition-normal;
-
-  // Custom scrollbar
-  &::-webkit-scrollbar {
-    width: 6px;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background: var(--color-bg-secondary);
-    border-radius: $radius-sm;
-  }
-
-  &::-webkit-scrollbar-track {
-    background: transparent;
-  }
 }
 
 // Form cài đặt workspace
 .settingForm {
   width: 100%;
+}
+
+// Section ảnh đại diện workspace
+.avatarSection {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $spacing-md;
+  padding: $spacing-lg 0 $spacing-xl;
+  margin-bottom: $spacing-lg;
+  border-bottom: 1px solid var(--color-bg-secondary);
+}
+
+.avatarTitle {
+  font-size: $font-label-size;
+  font-weight: $weight-heading;
+  color: var(--color-text);
+  margin: 0;
 }
 
 .formActions {
@@ -163,6 +170,228 @@
   margin-top: $spacing-md;
   padding-top: $spacing-md;
   border-top: 1px solid var(--color-bg-secondary);
+}
+
+// ============ CÂY THÀNH VIÊN THEO KÊNH ============
+
+.membersPanel {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.membersHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: $spacing-md;
+  padding-bottom: $spacing-md;
+  border-bottom: 1px solid var(--color-bg-secondary);
+}
+
+.membersTitleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+  min-width: 0;
+}
+
+.membersTitle {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  color: var(--color-primary);
+
+  h3 {
+    margin: 0;
+    font-size: $font-h3-size;
+    font-weight: 600;
+    color: var(--color-text);
+  }
+}
+
+.membersSubtitle {
+  margin: 0;
+  font-size: $font-caption-size;
+  color: var(--color-text-secondary);
+  line-height: $lh-body;
+}
+
+.membersActions {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  flex-wrap: wrap;
+}
+
+.treeSearch {
+  max-width: 420px;
+}
+
+.treeWrapper {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  padding: $spacing-sm;
+  border: 1px solid var(--color-border);
+  border-radius: $radius-md;
+  background: var(--color-bg);
+  overflow: auto;
+  overscroll-behavior: contain;
+  @include custom-scrollbar;
+
+  // Node trong cây: dùng chung nền hover với phần còn lại của dự án.
+  :global {
+    .ant-tree {
+      background: transparent;
+      font-size: $font-body-size;
+    }
+
+    .ant-tree-treenode {
+      width: 100%;
+      padding: 2px 0;
+      border-radius: $radius-sm;
+      transition: background-color $transition-fast;
+
+      &:hover {
+        background-color: $row-hover-bg;
+      }
+
+      &:focus-visible {
+        outline: $focus-ring-width solid $focus-ring-color;
+        outline-offset: $focus-ring-offset;
+      }
+    }
+
+    .ant-tree-node-content-wrapper {
+      min-width: 0;
+      padding: 4px 8px;
+      border-radius: $radius-sm;
+    }
+
+    .ant-tree-switcher {
+      color: var(--color-text-secondary);
+    }
+  }
+}
+
+.treeState {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-md;
+  padding: 60px 20px;
+  border: 1px dashed var(--color-border);
+  border-radius: $radius-md;
+}
+
+.treeStateText {
+  font-size: $font-label-size;
+  color: var(--color-text-secondary);
+}
+
+// Node: danh mục
+.treeCategory {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  min-width: 0;
+  font-size: $font-body-size;
+  font-weight: $weight-heading;
+  color: var(--color-text);
+}
+
+.treeCategoryIcon {
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+
+.treeCategoryName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Node: kênh
+.treeChannel {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  min-width: 0;
+  font-weight: $weight-label;
+}
+
+.treeChannelIcon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+}
+
+.treeChannelName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text);
+}
+
+// Node: thành viên
+.treeMember {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  min-width: 0;
+  width: 100%;
+}
+
+.treeMemberName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text);
+  font-size: $font-label-size;
+}
+
+.treeMemberRole {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: $radius-full;
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  font-size: $font-caption-small-size;
+  line-height: 1.6;
+}
+
+// Role chủ kênh / quản trị viên: nhấn mạnh hơn role thành viên.
+.treeMemberRoleOwner {
+  background: color-mix(in srgb, var(--color-primary) 16%, transparent);
+  color: var(--color-primary);
+  font-weight: $weight-label;
+}
+
+.treeMemberRoleAdmin {
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  color: var(--color-primary-hover);
+  font-weight: $weight-label;
+}
+
+// Badge đếm số (kênh / thành viên)
+.treeBadge {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border-radius: $radius-full;
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  font-size: $font-caption-small-size;
+  font-weight: $weight-label;
+  line-height: 1.6;
 }
 
 // Placeholder styles - sẽ được thay thế khi implement content

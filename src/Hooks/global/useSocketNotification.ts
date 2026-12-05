@@ -13,7 +13,7 @@ interface NotificationSyncHandlers {
  * local trong `NotificationBell.tsx`, hook này chỉ gom phần đăng ký.
  * `NotificationBell` dùng hook này thay cho `socket.on` trực tiếp.
  */
-export function useNotificationSyncSocket({ enabled, onRead, onReadAll }: NotificationSyncHandlers) {
+export function useSocketNotification({ enabled, onRead, onReadAll }: NotificationSyncHandlers) {
   useSocketEvent(SOCKET_LISTEN_EVENT.NOTIFICATION_READ, onRead, enabled);
   useSocketEvent(SOCKET_LISTEN_EVENT.NOTIFICATION_READ_ALL, onReadAll, enabled);
 }

@@ -32,6 +32,8 @@ export default function DirectChat() {
   const accentDM = channelDMDetail?.config?.accent as string;
   const nickNames = channelDMDetail?.nicknames as ChannelMemberNickname[];
 
+  console.log("backgroundUrlDM", backgroundUrlDM);
+
   const infoReceiver = channelDMDetail?.members?.find((member) => member.userId !== userId);
   const nickName = nickNames?.filter((nickname) => nickname.userId !== userId)[0]?.nickname;
   const displayName = nickName || infoReceiver?.fullName;
@@ -87,22 +89,13 @@ export default function DirectChat() {
       </header>
 
       <div className={styles.chatBody}>
-        <div
-          className={styles.messagesPane}
-          style={{
-            backgroundImage: backgroundUrlDM
-              ? `linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35)), url(${backgroundUrlDM})`
-              : undefined,
-            backgroundPosition: "center",
-            backgroundSize: "cover",
-            backgroundRepeat: "no-repeat",
-          }}
-        >
+        <div className={styles.messagesPane}>
           <Messages
             messages={messages}
             pagination={pagination}
             fetchConversationDataMore={fetchConversationDataMore}
             accentDM={accentDM}
+            backgroundUrl={backgroundUrlDM}
             emptyState={{
               mode: "dm",
               name: displayName || "",
@@ -110,8 +103,9 @@ export default function DirectChat() {
               avatar: infoReceiver?.avatar,
               // status: infoReceiver?.status,
             }}
-          />
-          <Composer channelId={channelId as string} />
+          >
+            <Composer channelId={channelId as string} />
+          </Messages>
         </div>
 
         <div className={`${styles.infoUser} ${showInfoPanel ? styles.showInfoUser : styles.hideInfoUser}`}>

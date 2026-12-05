@@ -14,7 +14,7 @@ export interface CategoryChannelModal {
 }
 interface CategoryChannelModalProps {
   onClose: () => void;
-  onSubmitOk: () => void;
+  onSubmitOk?: () => void;
 }
 
 type FormCategory = {
@@ -73,7 +73,7 @@ export const CategoryChannelModal = React.forwardRef(
             await workspaceAPI.updateCategory(selectedCategoryChannel?.id || "", body);
             break;
         }
-        onSubmitOk();
+        onSubmitOk?.();
         handleClose();
       } finally {
         setLoading(false);

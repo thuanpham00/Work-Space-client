@@ -1,21 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import {
-  App,
-  Button,
-  Col,
-  DatePicker,
-  Form,
-  Input,
-  Radio,
-  Row,
-  Upload,
-  type GetProp,
-  type UploadProps,
-} from "antd";
-import { UserOutlined, MailOutlined, PhoneOutlined, LoadingOutlined, PlusOutlined } from "@ant-design/icons";
+import { App, Button, Col, DatePicker, Form, Input, Radio, Row } from "antd";
+import { UserOutlined, MailOutlined, PhoneOutlined } from "@ant-design/icons";
 import styles from "./InfoUserPage.module.scss";
 import { useMutation, useQueryClient } from "react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { GenderType, UserType } from "../../../types/user.type";
 import type { Dayjs } from "dayjs";
 import type { UpdateUserBodyType } from "../../../types/auth.type";
@@ -23,16 +11,21 @@ import dayjs from "dayjs";
 import { userAPI } from "../../../apis/user.api";
 import type { SuccessResponse } from "../../../types/utils.type";
 import { useUserStore } from "../../../store/userStore";
-
-type FileType = Parameters<GetProp<UploadProps, "beforeUpload">>[0];
+import AvatarUploader from "../../../components/AvatarUploader/AvatarUploader";
 
 export default function InfoUserPage({ infoUser }: { infoUser: UserType }) {
   const { notification } = App.useApp();
   const token = useUserStore((state) => state.accessToken);
   const queryClient = useQueryClient();
   const [form] = Form.useForm();
-  const [loading, setLoading] = useState(false);
   const avatarUrl = Form.useWatch("avatar", form);
+  const fullName = Form.useWatch("fullName", form);
+
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const previewUrlRef = useRef<string | null>(null);
+
+  const [avatarRemoved, setAvatarRemoved] = useState(false);
 
   useEffect(() => {
     if (infoUser) {
@@ -49,6 +42,13 @@ export default function InfoUserPage({ infoUser }: { infoUser: UserType }) {
     }
   }, [form, infoUser]);
 
+  // Dọn object URL khi unmount.
+  useEffect(() => {
+    return () => {
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    };
+  }, []);
+
   const updateUser = useMutation({
     mutationFn: (data: UpdateUserBodyType) => userAPI.update(data),
   });
@@ -56,6 +56,9 @@ export default function InfoUserPage({ infoUser }: { infoUser: UserType }) {
   const updateAvatar = useMutation({
     mutationFn: (formData: FormData) => userAPI.uploadAvatar(formData),
   });
+
+  /** Ảnh đang hiển thị: preview cục bộ (nếu vừa chọn file) → ảnh đã lưu trên server. */
+  const displayedAvatar = avatarRemoved ? null : (avatarPreview ?? avatarUrl ?? null);
 
   const onFinish = async (values: UserType) => {
     const valid = await form.validateFields();
@@ -69,7 +72,24 @@ export default function InfoUserPage({ infoUser }: { infoUser: UserType }) {
       bio: values.bio,
     };
 
-    if (values.avatar && values.avatar !== infoUser?.avatar) {
+    let uploadedAvatarUrl: string | undefined;
+
+    if (avatarFile) {
+      const formData = new FormData();
+      formData.append("avatar", avatarFile);
+      const res = await updateAvatar.mutateAsync(formData);
+      uploadedAvatarUrl = res.data.data.url;
+      form.setFieldValue("avatar", uploadedAvatarUrl);
+      setAvatarFile(null);
+      setAvatarRemoved(false);
+    }
+
+    if (uploadedAvatarUrl) {
+      data.avatar = uploadedAvatarUrl;
+    } else if (avatarRemoved) {
+      // Xoá ảnh: server nhận `avatar: ""` → set `null` trong DB.
+      data.avatar = "";
+    } else if (values.avatar && values.avatar !== infoUser?.avatar) {
       data.avatar = values.avatar;
     }
 
@@ -82,6 +102,18 @@ export default function InfoUserPage({ infoUser }: { infoUser: UserType }) {
         });
 
         const updatedUser = response.data.data.user;
+
+        // Ảnh đã lên server → đồng bộ form field, bỏ trạng thái "chờ upload",
+        // dọn object URL.
+        form.setFieldValue("avatar", updatedUser.avatar || undefined);
+        setAvatarFile(null);
+        setAvatarRemoved(false);
+        if (previewUrlRef.current) {
+          URL.revokeObjectURL(previewUrlRef.current);
+          previewUrlRef.current = null;
+        }
+        setAvatarPreview(null);
+
         queryClient.setQueryData<SuccessResponse<{ user: UserType }>>(["me", token], (old: any) => {
           if (!old) return old;
           return {
@@ -116,92 +148,49 @@ export default function InfoUserPage({ infoUser }: { infoUser: UserType }) {
       gender: infoUser?.gender || "MALE",
       avatar: infoUser?.avatar || undefined,
     });
+
+    // Bỏ ảnh đang chờ upload + dọn object URL.
+    setAvatarFile(null);
+    setAvatarRemoved(false);
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+    setAvatarPreview(null);
   };
 
-  // validate ảnh trước upload
-  const beforeUpload = (file: FileType) => {
-    const isJpgOrPng = file.type === "image/jpeg" || file.type === "image/png";
-    if (!isJpgOrPng) {
-      notification.error({
-        message: "Chỉ chấp nhận file JPG/PNG!",
-        placement: "topRight",
-        duration: 4,
-      });
-    }
-    const isLt2M = file.size / 1024 / 1024 < 2;
-    if (!isLt2M) {
-      notification.error({
-        message: "Ảnh phải nhỏ hơn 2MB!",
-        placement: "topRight",
-        duration: 4,
-      });
-    }
-    return isJpgOrPng && isLt2M;
+  const handleAvatarSelect = (file: File) => {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+
+    const url = URL.createObjectURL(file);
+    previewUrlRef.current = url;
+    setAvatarPreview(url);
+    setAvatarFile(file);
+    setAvatarRemoved(false);
   };
 
-  // theo dõi trạng thái upload
-  const handleChange: UploadProps["onChange"] = (info) => {
-    if (info.file.status === "uploading") {
-      setLoading(true);
-      return;
+  const handleAvatarRemove = () => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
     }
-    if (info.file.status === "done") {
-      const url = info.file.response.data.data.url;
-      setLoading(false);
-      if (url) {
-        form.setFieldValue("avatar", url);
-      }
-    } else if (info.file.status === "error") {
-      setLoading(false);
-      notification.error({
-        message: "Upload ảnh thất bại",
-        placement: "topRight",
-        duration: 4,
-      });
-    }
+    setAvatarPreview(null);
+    setAvatarFile(null);
+    setAvatarRemoved(true);
   };
-
-  // upload ảnh
-  const customRequest: UploadProps["customRequest"] = ({ file, onSuccess, onError }) => {
-    const formData = new FormData();
-    formData.append("avatar", file as Blob);
-    updateAvatar.mutate(formData, {
-      onSuccess: (res) => onSuccess?.(res),
-      onError: (err) => onError?.(err as Error),
-    });
-  };
-
-  const uploadButton = (
-    <button style={{ border: 0, background: "none" }} type="button">
-      {loading ? <LoadingOutlined /> : <PlusOutlined />}
-      <div style={{ marginTop: 8 }}>Upload</div>
-    </button>
-  );
 
   return (
     <div className={styles.page}>
       <div className={styles.avatarColumn}>
         <h3>Ảnh đại diện</h3>
-        <Upload
-          name="avatar"
-          listType="picture-circle"
-          className="avatar-uploader"
-          showUploadList={false}
-          beforeUpload={beforeUpload}
-          customRequest={customRequest}
-          onChange={handleChange}
-        >
-          {avatarUrl ? (
-            <img
-              draggable={false}
-              src={avatarUrl}
-              alt="avatar"
-              style={{ width: "100%", height: "100px", borderRadius: "100%", objectFit: "cover" }}
-            />
-          ) : (
-            uploadButton
-          )}
-        </Upload>
+        <AvatarUploader
+          src={displayedAvatar}
+          alt={fullName || infoUser?.fullName || "Ảnh đại diện"}
+          size={120}
+          loading={updateAvatar.isLoading}
+          onSelect={handleAvatarSelect}
+          onRemove={handleAvatarRemove}
+        />
       </div>
 
       <Form form={form} layout="vertical" className={styles.form} onFinish={onFinish}>
@@ -286,7 +275,7 @@ export default function InfoUserPage({ infoUser }: { infoUser: UserType }) {
 
         <div className={styles.actions}>
           <Button onClick={handleReset}>Hủy</Button>
-          <Button type="primary" htmlType="submit">
+          <Button type="primary" htmlType="submit" loading={updateAvatar.isLoading || updateUser.isLoading}>
             Lưu thay đổi
           </Button>
         </div>

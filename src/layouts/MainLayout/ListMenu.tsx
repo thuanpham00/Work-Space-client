@@ -112,7 +112,6 @@ export default function ListMenu() {
       selectedKeys={selectedKeys}
       onClick={({ key }) => {
         handleClickWorkspace(key);
-        console.log(key);
       }}
       className={styles.menu}
       items={menu}

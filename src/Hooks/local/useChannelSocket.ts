@@ -5,6 +5,11 @@ import { queryClient } from "../../main";
 import { useChannelStore } from "../../store/channelStore";
 import { useUserStore } from "../../store/userStore";
 import type { Attachment } from "../../types/attachment.type";
+import {
+  SOCKET_CLIENT_EVENT,
+  SOCKET_EMIT_EVENT,
+  SOCKET_LISTEN_EVENT,
+} from "../events";
 
 interface UseChannelSocketOptions {
   onMessage: (message: Message) => void;
@@ -50,7 +55,7 @@ export function useChannelSocket({ onMessage, onAttachmentsUpdated }: UseChannel
     const currentSocket = useBaseStore.getState().socket;
     if (!currentSocket?.connected) return;
 
-    currentSocket.emit("mark_read", {
+    currentSocket.emit(SOCKET_EMIT_EVENT.MARK_READ, {
       channel_id: pending.channelId,
       message_id: pending.messageId,
     });
@@ -78,7 +83,7 @@ export function useChannelSocket({ onMessage, onAttachmentsUpdated }: UseChannel
     if (!socket || !channelId) return;
 
     const joinChannel = () => {
-      socket.emit("join_channel", channelId);
+      socket.emit(SOCKET_EMIT_EVENT.JOIN_CHANNEL, channelId);
     };
 
     const handleMessage = (message: Message) => {
@@ -112,28 +117,28 @@ export function useChannelSocket({ onMessage, onAttachmentsUpdated }: UseChannel
     if (socket.connected) joinChannel();
 
     // chưa kết nối thì lắng nghe sự kiện "connect" để join channel
-    socket.on("connect", joinChannel);
+    socket.on(SOCKET_CLIENT_EVENT.CONNECT, joinChannel);
 
-    socket.on("receive_message", handleMessage);
-    socket.on("receive_attachments", handleChannelAttachmentsUpdated);
+    socket.on(SOCKET_LISTEN_EVENT.RECEIVE_MESSAGE, handleMessage);
+    socket.on(SOCKET_LISTEN_EVENT.RECEIVE_ATTACHMENTS, handleChannelAttachmentsUpdated);
 
-    socket.on("channel_settings_updated", handleRefreshChannelSettings);
-    socket.on("channel_nicknames_updated", handleRefreshChannelSettings);
+    socket.on(SOCKET_LISTEN_EVENT.CHANNEL_SETTINGS_UPDATED, handleRefreshChannelSettings);
+    socket.on(SOCKET_LISTEN_EVENT.CHANNEL_NICKNAMES_UPDATED, handleRefreshChannelSettings);
 
     return () => {
-      socket.off("connect", joinChannel);
+      socket.off(SOCKET_CLIENT_EVENT.CONNECT, joinChannel);
 
-      socket.off("receive_message", handleMessage);
-      socket.off("receive_attachments", handleChannelAttachmentsUpdated);
+      socket.off(SOCKET_LISTEN_EVENT.RECEIVE_MESSAGE, handleMessage);
+      socket.off(SOCKET_LISTEN_EVENT.RECEIVE_ATTACHMENTS, handleChannelAttachmentsUpdated);
 
-      socket.off("channel_settings_updated", handleRefreshChannelSettings);
-      socket.off("channel_nicknames_updated", handleRefreshChannelSettings);
+      socket.off(SOCKET_LISTEN_EVENT.CHANNEL_SETTINGS_UPDATED, handleRefreshChannelSettings);
+      socket.off(SOCKET_LISTEN_EVENT.CHANNEL_NICKNAMES_UPDATED, handleRefreshChannelSettings);
 
       // Gửi nốt mốc đọc còn pending trước khi rời channel.
       flushMarkRead();
 
       if (socket.connected) {
-        socket.emit("leave_channel", channelId);
+        socket.emit(SOCKET_EMIT_EVENT.LEAVE_CHANNEL, channelId);
       }
     };
   }, [socket, channelId, accessToken, currentUserId, flushMarkRead]);

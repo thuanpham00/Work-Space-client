@@ -3,7 +3,7 @@ import { usePreviewStore } from "../../store/previewStore";
 import { SOCKET_LISTEN_EVENT } from "../events";
 import { useSocketEvent } from "../useSocketEvent";
 
-export function useReceiveMessageGlobal() {
+export function useSocketMessage() {
   const token = useUserStore((state) => state.accessToken);
 
   useSocketEvent(

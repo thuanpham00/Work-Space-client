@@ -30,7 +30,7 @@ import { useSocketEvent } from "../useSocketEvent";
  * - `rejected` / `cancelled` → user tự thấy được qua list đã refresh
  *   (mục tương ứng biến mất khỏi list), nên chỉ invalidate là đủ.
  */
-export function useFriendSocketGlobal() {
+export function useSocketFriend() {
   const accessToken = useUserStore((state) => state.accessToken);
   const { notification } = App.useApp();
   const queryClient = useQueryClient();

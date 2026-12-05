@@ -9,7 +9,7 @@ import { useSocketEvent } from "../useSocketEvent";
  * không phụ thuộc state local của component.
  * Được mount qua `useGlobalSocket` ở `MainLayout`.
  */
-export function useUnreadSocketGlobal() {
+export function useSocketUnread() {
   const token = useUserStore((state) => state.accessToken);
   const markUnread = useUnreadStore((state) => state.markUnread);
   const markReadOptimistic = useUnreadStore((state) => state.markReadOptimistic);

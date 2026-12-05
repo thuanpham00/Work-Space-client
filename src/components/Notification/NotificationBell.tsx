@@ -13,9 +13,11 @@ import { notificationApi } from "../../apis/notification.api";
 import { useUserStore } from "../../store/userStore";
 import { LIMIT, PAGE } from "../../constants/config";
 import { useNavigate } from "react-router-dom";
-import { useNotificationSyncSocket } from "../../Hooks/local/useNotificationSyncSocket";
+import { useSocketNotification } from "../../Hooks/global/useSocketNotification";
 import type { NotificationReadPayload } from "../../Hooks/events";
 import { modeListFriend, useChannelStore } from "../../store/channelStore";
+import type { WorkspaceMemberRole } from "../../types/workspace.type";
+import type { ChannelMemberRole } from "../../types/channel.type";
 
 dayjs.extend(relativeTime);
 dayjs.locale("vi");
@@ -23,6 +25,7 @@ dayjs.locale("vi");
 export default function NotificationBell() {
   const token = useUserStore((state) => state.accessToken);
   const chooseChannelFriend = useChannelStore((state) => state.chooseChannelFriend);
+  const chooseChannelWorkspace = useChannelStore((state) => state.chooseChannelWorkspace);
   const navigate = useNavigate();
 
   const [query, setQuery] = useState<{ limit: number; page: number }>({
@@ -89,6 +92,39 @@ export default function NotificationBell() {
     ) {
       chooseChannelFriend("", "", modeListFriend.list);
       navigate(`/friends`);
+    }
+
+    // Thông báo đổi quyền / đổi thông tin / đổi riêng tư kênh → nhảy thẳng vào kênh đó.
+    // Không gọi API ở đây: `Workspace.tsx` đã có sẵn data channel
+    // (`categories[].channels[]` → `role`, `isPrivate`) trong query
+    // `["workspace", id]` → chỉ cần truyền `channelId` qua query param.
+    if (
+      item.type === NotificationType.CHANNEL_ROLE_GRANTED ||
+      item.type === NotificationType.CHANNEL_ROLE_REVOKED ||
+      item.type === NotificationType.CHANNEL_PRIVACY_UPDATED ||
+      item.type === NotificationType.CHANNEL_INFO_UPDATED
+    ) {
+      const channelId = item.channelId;
+      const workspaceId = item.workspaceId;
+      if (!channelId || !workspaceId) return;
+
+      chooseChannelWorkspace(
+        workspaceId,
+        channelId,
+        (item.metadata?.channelName as string) ?? item.channelName,
+        item.metadata?.workspaceRole as WorkspaceMemberRole,
+        item.metadata?.channelRole as ChannelMemberRole,
+        item.metadata?.isPrivate as boolean,
+      );
+      navigate(`/workspaces/${workspaceId}`);
+    }
+
+    // Thông báo đổi chính sách tạo kênh workspace → nhảy vào workspace đó.
+    if (item.type === NotificationType.WORKSPACE_POLICY_UPDATED) {
+      const workspaceId = item.workspaceId;
+      if (!workspaceId) return;
+
+      navigate(`/workspaces/${workspaceId}`);
     }
   };
 
@@ -179,7 +215,7 @@ export default function NotificationBell() {
     setUnreadCountBadge(0);
   };
 
-  useNotificationSyncSocket({
+  useSocketNotification({
     enabled: !!token,
     onRead: handleNotificationRead,
     onReadAll: handleNotificationReadAll,

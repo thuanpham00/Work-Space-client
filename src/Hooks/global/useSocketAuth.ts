@@ -18,7 +18,7 @@ import { useSocketEvent } from "../useSocketEvent";
  * - `token_refresh`: đổi accessToken + reconnect socket
  * - `auth_error`: RT hết hạn → logout về /login
  */
-export function useAuthSocketGlobal() {
+export function useSocketAuth() {
   const socket = useBaseStore((state) => state.socket);
   const accessToken = useUserStore((state) => state.accessToken);
   const setAccessToken = useUserStore((state) => state.setAccessToken);

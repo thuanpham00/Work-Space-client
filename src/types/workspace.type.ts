@@ -1,6 +1,6 @@
 import type { Channel } from "./channel.type";
 import type { StatusRequest, UserType, WorkspaceInvitePolicy } from "./user.type";
-
+import { ChannelMemberRole } from "./channel.type";
 export type WorkspaceType = {
   id: string;
   name: string;
@@ -46,9 +46,18 @@ export enum ChannelCreationPolicy {
   ALL_MEMBERS = "ALL_MEMBERS",
 }
 
-export interface UpdateChannelCreationPolicyBody {
-  policy: ChannelCreationPolicy;
-}
+/**
+ * Body cập nhật workspace (owner).
+ *
+ * - `avatar: ""` → server set `null` (xoá ảnh đại diện).
+ * - `policy` → đổi chính sách tạo kênh.
+ */
+export type UpdateWorkspaceBodyType = {
+  name?: string;
+  description?: string | null;
+  avatar?: string | null;
+  policy?: ChannelCreationPolicy;
+};
 
 export enum InviteDenialReason {
   OK = "OK",
@@ -87,3 +96,40 @@ export interface InviteSearchParams {
   page?: number;
   limit?: number;
 }
+
+// ============ CÂY THÀNH VIÊN THEO KÊNH (GET /workspaces/:workspaceId/members-tree) ============
+
+export type WorkspaceMembersTreeMember = {
+  userId: string;
+  username: string | null;
+  displayName: string | null;
+  fullName: string | null;
+  avatar: string | null;
+  role: ChannelMemberRole;
+};
+
+export type WorkspaceMembersTreeChannel = {
+  id: string;
+  name: string | null;
+  type: string | null;
+  isPrivate: boolean;
+  categoryId: string | null;
+  memberCount: number;
+  members: WorkspaceMembersTreeMember[];
+};
+
+export type WorkspaceMembersTreeCategory = {
+  id: string;
+  name: string | null;
+  position: number;
+  channels: WorkspaceMembersTreeChannel[];
+};
+
+export type WorkspaceMembersTree = {
+  workspaceId: string;
+  workspaceName: string | null;
+  totalChannels: number;
+  totalMembers: number;
+  uniqueMembers: WorkspaceMembersTreeMember[];
+  categories: WorkspaceMembersTreeCategory[];
+};

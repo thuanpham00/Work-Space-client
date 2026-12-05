@@ -14,6 +14,7 @@ import type {
 import type { ChannelMemberRole } from "../types/channel.type";
 import type { Message } from "../types/message.type";
 import type { FriendRequestPayload } from "../types/friend.type";
+import type { ChannelCreationPolicy } from "../types/workspace.type";
 
 /** Server cấp token mới sau khi refresh thành công. */
 export interface TokenRefreshPayload {
@@ -40,21 +41,73 @@ export type ChannelSettingsUpdatedPayload = unknown;
 export type ChannelNicknamesUpdatedPayload = unknown;
 export type ReceiveAttachmentsPayload = unknown;
 
+/**
+ * Payload của `channel_updated`.
+ *
+ * Server (`emitChannelMembersUpdated` trong `server/src/socket/events/channel.events.ts`)
+ * emit cho từng member ACTIVE của channel qua room `user:{id}`.
+ *
+ * `action` chỉ có mặt khi server vừa tạo notification (đổi thông tin / đổi riêng tư):
+ * - `privacy_updated` → kênh đổi public ↔ private (đổi quyền)
+ * - `info_updated`    → kênh đổi tên / mô tả / category
+ */
 export type ChannelUpdatedPayload = {
   id: string;
   name: string;
   isPrivate: boolean;
   role: ChannelMemberRole;
   workspaceId: string | null;
+  action?: "privacy_updated" | "info_updated";
+  changedFields?: string[];
+  actorId?: string;
 };
 
 /**
- * Payload của `workspace_channel_creation_policy_updated`.
+ * Payload của `channel_role_updated`.
  *
- * Server (`emitWorkspaceMembersUpdated` trong `server/src/socket/events/workspace.events.ts`)
- * emit cho từng user ONLINE của workspace qua room `user:{id}` → payload chỉ cần `workspaceId`.
+ * Server (`notifyChannelMemberRoleUpdated` trong `server/src/socket/events/channel.events.ts`)
+ * emit cho đúng người bị đổi quyền qua room `user:{id}`.
+ *
+ * Quy ước: `actorId` / `actorName` = **người thực hiện** (Owner) — khác với
+ * người nhận event. Nhờ vậy client không cần check actorId.
  */
-export type WorkspacePolicyUpdatedPayload = {
+export type ChannelRoleUpdatedPayload = {
+  channelId: string;
+  channelName: string | null;
+  workspaceId: string | null;
+  inviteToken: string | null;
+  role: ChannelMemberRole;
+  action: "granted" | "revoked";
+  actorId: string;
+  actorName: string;
+};
+
+export type WorkspaceUpdatedPayload = {
+  workspaceId: string;
+  policy?: ChannelCreationPolicy;
+  avatar?: string | null;
+  name?: string | null;
+  description?: string | null;
+};
+
+export type WorkspaceCategoriesUpdatedPayload = {
+  workspaceId: string;
+};
+
+/**
+ * Payload của `channel_created`.
+ *
+ * Server (`emitChannelCreated` trong `server/src/socket/events/channel.events.ts`)
+ * emit cho **người tạo kênh** + **OWNER(s) workspace** khi có kênh mới.
+ *
+ * - Người tạo → sidebar phải hiện kênh mới (`GET /workspaces/:id` chỉ trả channel
+ *   mà user là member ACTIVE).
+ * - Owner workspace → cây "Tổng thành viên" hiện toàn bộ channel của workspace.
+ *
+ * Member thường KHÔNG nhận event này (kênh mới họ chưa join → chưa thấy).
+ */
+export type ChannelCreatedPayload = {
+  channelId: string;
   workspaceId: string;
 };
 
@@ -71,9 +124,12 @@ export interface ServerToClientEvents {
   channel_nicknames_updated: ChannelNicknamesUpdatedPayload;
   channel_updated: ChannelUpdatedPayload;
   channel_member_role_updated: ChannelUpdatedPayload;
-  workspace_channel_creation_policy_updated: WorkspacePolicyUpdatedPayload;
+  channel_role_updated: ChannelRoleUpdatedPayload;
+  workspace_updated: WorkspaceUpdatedPayload;
+  workspace_categories_updated: WorkspaceCategoriesUpdatedPayload;
+  channel_created: ChannelCreatedPayload;
 
-  // -- membership (đang xử lý ở useChannelMembershipSocket) --
+  // -- membership + metadata channel (đang xử lý ở useSocketChannel) --
   channel_invited: ChannelInvitedPayload;
   channel_invite_revoked: ChannelInviteRevokedPayload;
   channel_request_sent: ChannelRequestSentPayload;
@@ -91,7 +147,7 @@ export interface ServerToClientEvents {
   notification_read: NotificationReadPayload;
   notification_read_all: void;
 
-  // -- kết bạn (đang xử lý ở useFriendSocketGlobal.ts) --
+  // -- kết bạn (đang xử lý ở useSocketFriend.ts) --
   friend_request_sent: FriendRequestPayload;
   friend_request_received: FriendRequestPayload;
   friend_request_resolved: FriendRequestPayload;
@@ -142,7 +198,10 @@ export const SOCKET_LISTEN_EVENT = {
   CHANNEL_NICKNAMES_UPDATED: "channel_nicknames_updated",
   CHANNEL_UPDATED: "channel_updated",
   CHANNEL_MEMBER_ROLE_UPDATED: "channel_member_role_updated",
-  WORKSPACE_CHANNEL_CREATION_POLICY_UPDATED: "workspace_channel_creation_policy_updated",
+  CHANNEL_ROLE_UPDATED: "channel_role_updated",
+  WORKSPACE_UPDATED: "workspace_updated",
+  WORKSPACE_CATEGORIES_UPDATED: "workspace_categories_updated",
+  CHANNEL_CREATED: "channel_created",
   CHANNEL_INVITED: "channel_invited",
   CHANNEL_INVITE_REVOKED: "channel_invite_revoked",
   CHANNEL_REQUEST_SENT: "channel_request_sent",
@@ -170,6 +229,16 @@ export const SOCKET_EMIT_EVENT = {
   SEND_MESSAGE: "send_message",
   SEND_GIF: "send_gif",
 } as const satisfies Record<string, keyof ClientToServerEvents>;
+
+/**
+ * Event đặc biệt của `socket.io-client` (không phải do server emit).
+ *
+ * Tách riêng khỏi `SOCKET_LISTEN_EVENT` vì nó không có payload server→client
+ * và không nằm trong `ServerToClientEvents`.
+ */
+export const SOCKET_CLIENT_EVENT = {
+  CONNECT: "connect",
+} as const;
 
 export type SocketListenEventName = keyof ServerToClientEvents;
 export type SocketEmitEventName = keyof ClientToServerEvents;
