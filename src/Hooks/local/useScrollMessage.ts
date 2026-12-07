@@ -37,7 +37,12 @@ export default function useScrollMessage() {
   useEffect(() => {
     if (!conversationListData) return;
     if (page === PAGE) setMessages(conversationListData);
-    else setMessages((prev) => [...prev, ...conversationListData]);
+    else
+      setMessages((prev) => {
+        const messageCurrentIds = new Set(prev.map((msg) => msg.id));
+        const newMessages = conversationListData.filter((msg) => !messageCurrentIds.has(msg.id));
+        return [...prev, ...newMessages];
+      });
     setPagination({ page, totalPages });
   }, [conversationListData, page, totalPages]);
 
@@ -57,5 +62,25 @@ export default function useScrollMessage() {
     }
   };
 
-  return { messages, setMessages, pagination, fetchConversationDataMore, scrollToBottom };
+  /**
+   * Scroll tới đúng 1 tin nhắn trong khung chat.
+   *
+   * Vùng chat dùng `flex-direction: column-reverse` (đáy là `scrollTop = 0`) nên
+   * không thể tính bằng `offsetTop` — dùng `scrollIntoView` để browser tự tính
+   * theo hướng scroll thực tế.
+   */
+  const scrollToMessage = (messageId: string, options?: ScrollIntoViewOptions) => {
+    const target = document.querySelector<HTMLElement>(`[data-message-id="${messageId}"]`);
+    if (!target) return false;
+
+    target.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+      ...options,
+    });
+
+    return true;
+  };
+
+  return { messages, setMessages, pagination, fetchConversationDataMore, scrollToBottom, scrollToMessage };
 }

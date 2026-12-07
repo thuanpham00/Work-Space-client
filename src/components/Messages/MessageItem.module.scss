@@ -1,0 +1,174 @@
+@use "../../styles/variables" as *;
+@use "../../styles/mixins" as *;
+
+.messageRow {
+  position: relative;
+
+  display: flex;
+  align-items: flex-start;
+  gap: $spacing-md;
+  margin-top: 4px;
+  padding: 2px $spacing-md;
+
+  border-radius: $radius-md;
+
+  transition: background-color $transition-fast;
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: $row-hover-bg;
+    }
+  }
+}
+
+.hovered {
+  background-color: $row-hover-bg;
+}
+
+// Highlight khi nhảy tới tin nhắn từ panel "Tin nhắn đã ghim".
+// Hiệu ứng tự mờ dần trong 2s (khớp với timeout 2000ms trong Messages.tsx),
+// sau đó class `.highlight` được gỡ khỏi DOM → nền trở lại bình thường.
+//
+// KHÔNG dùng `forwards`: animation-fill-mode sẽ giữ giá trị cuối (transparent)
+// với độ ưu tiên cao hơn → chặn rule `:hover` (`.hovered`) khi rê chuột lại dòng đó.
+.highlight {
+  animation: highlight-fade 2s ease-out;
+}
+
+@keyframes highlight-fade {
+  0% {
+    background-color: $row-hover-bg-strong;
+  }
+
+  70% {
+    background-color: $row-hover-bg;
+  }
+
+  100% {
+    background-color: transparent;
+  }
+}
+
+.grouped {
+  margin-top: 0;
+}
+
+// Gutter trái: chỉ chứa avatar 40px — giữ đúng vị trí cũ.
+.gutter {
+  flex-shrink: 0;
+  width: 40px;
+
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+
+  padding-top: 2px;
+}
+
+.avatarSlot {
+  flex-shrink: 0;
+  width: 40px;
+  display: flex;
+  justify-content: center;
+}
+
+// Thời gian nằm cạnh tên người gửi (không phải ở gutter, không hiện khi hover).
+.timestamp {
+  font-size: $font-caption-small-size;
+  line-height: $lh-body;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.metaRow {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  min-width: 0;
+}
+
+// Icon ghim nằm bên phải thời gian tin nhắn.
+.pinIcon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+.sender {
+  font-size: $font-caption-size;
+  line-height: $lh-body;
+  font-weight: $weight-label;
+  color: var(--color-text);
+  overflow-wrap: break-word;
+}
+
+.text {
+  font-size: $font-caption-size;
+  line-height: $lh-body;
+  color: var(--color-text);
+
+  padding: $spacing-xs $spacing-sm;
+  border-radius: $radius-md;
+
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+  max-width: 65ch;
+}
+
+.reactionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-xs;
+  margin-top: 2px;
+}
+
+.reactionChip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: $radius-full;
+  background-color: var(--color-bg-secondary);
+
+  cursor: pointer;
+  transition: $transition-fast;
+
+  &:hover {
+    background-color: var(--color-bg);
+    border-color: var(--color-neutral-400);
+  }
+}
+
+.reactionChipActive {
+  border-color: var(--color-primary);
+  background-color: color-mix(in srgb, var(--color-primary) 14%, transparent);
+}
+
+.reactionEmoji {
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.reactionCount {
+  font-size: $font-caption-small-size;
+  line-height: $lh-body;
+  font-weight: $weight-label;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.reactionChipActive .reactionCount {
+  color: var(--color-primary);
+}

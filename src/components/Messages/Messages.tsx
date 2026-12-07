@@ -1,15 +1,17 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import { forwardRef } from "react";
+import { forwardRef, useEffect, useState } from "react";
 import InfiniteScroll from "react-infinite-scroll-component";
-import { compareMessageTime, formatMessageTime } from "../../utils/utils";
+import { useMutation } from "react-query";
+import { compareMessageTime } from "../../utils/utils";
 import styles from "./Messages.module.scss";
 import { messageType, type Message } from "../../types/message.type";
 import { useUserStore } from "../../store/userStore";
-import MessageAttachments from "../MessageAttachments/MessageAttachments";
+import { useChannelStore } from "../../store/channelStore";
+import { channelApi } from "../../apis/channel.api";
 import HeadChat, { type HeadChatProps } from "./HeadChat";
-import MessageConfig from "./MessageConfig";
+import MessageConfig, { type MessageConfigPayload } from "./MessageConfig";
+import MessageItem, { type MessageReaction } from "./MessageItem";
 import type { UserType } from "../../types/user.type";
-import AvatarFallback from "../AvatarFallback/AvatarFallback";
 import type { Pagination } from "../../types/query.type";
 
 interface Props {
@@ -20,6 +22,7 @@ interface Props {
   backgroundUrl?: string;
   emptyState?: HeadChatProps;
   children?: React.ReactNode;
+  highlightMessageId?: string | null;
 }
 
 const MESSAGES_SCROLLABLE_ID = "messagesScrollableDiv";
@@ -27,17 +30,93 @@ const MESSAGES_SCROLLABLE_ID = "messagesScrollableDiv";
 const BACKGROUND_OVERLAY = "linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35))";
 
 const Messages = forwardRef<HTMLDivElement, Props>(
-  ({ messages, pagination, fetchConversationDataMore, accentDM, backgroundUrl, emptyState, children }, _) => {
+  (
+    {
+      messages,
+      pagination,
+      fetchConversationDataMore,
+      accentDM,
+      backgroundUrl,
+      emptyState,
+      children,
+      highlightMessageId = null,
+    },
+    _,
+  ) => {
     const user = useUserStore((state) => state.user);
+    const channelId = useChannelStore((state) => state.channelId);
     const hasMessages = messages.length > 0;
     const hasLoadedAllMessages = pagination.totalPages > 0 && pagination.page >= pagination.totalPages;
     const showChannelHead = Boolean(emptyState && (!hasMessages || hasLoadedAllMessages));
 
-    // `backgroundUrl` rỗng (server tạo channel mới với `backgroundUrl: ''`) → không đặt nền.
+    const [reactions, setReactions] = useState<Record<string, MessageReaction[]>>({});
+    const [isHoverMessage, setIsHoverMessage] = useState(false);
+
+    const pinMutation = useMutation<
+      unknown,
+      unknown,
+      { targetChannelId: string; messageId: string; pin: boolean }
+    >({
+      mutationFn: ({ targetChannelId, messageId, pin }) =>
+        pin
+          ? channelApi.pinMessage(targetChannelId, messageId)
+          : channelApi.unpinMessage(targetChannelId, messageId),
+    });
+
+    const handleReact = (messageId: string, emoji: string) => {
+      setReactions((prev) => {
+        const list = prev[messageId] ?? [];
+        const existing = list.find((item) => item.emoji === emoji);
+
+        // Click lại emoji đã thả → toggle (bỏ cảm xúc của chính mình).
+        if (existing?.reactedByMe) {
+          const next = list
+            .map((item) =>
+              item.emoji === emoji ? { ...item, count: item.count - 1, reactedByMe: false } : item,
+            )
+            .filter((item) => item.count > 0);
+          return { ...prev, [messageId]: next };
+        }
+
+        if (existing) {
+          return {
+            ...prev,
+            [messageId]: list.map((item) =>
+              item.emoji === emoji ? { ...item, count: item.count + 1, reactedByMe: true } : item,
+            ),
+          };
+        }
+
+        return {
+          ...prev,
+          [messageId]: [...list, { emoji, count: 1, reactedByMe: true }],
+        };
+      });
+    };
+
+    const handleReply = (_msg: Message) => {
+      // TODO: nối vào composer (setReplyTarget).
+    };
+
+    const handleForward = (_msg: Message) => {
+      // TODO: mở modal chọn kênh để chuyển tiếp.
+    };
+
+    const handleMenuAction = (_msg: Message, _action: string) => {
+      // TODO: edit / delete / bookmark.
+    };
+
+    const handlePinMessage = (msg: Message) => {
+      if (!channelId) return;
+
+      const next = !msg.isPinned;
+
+      pinMutation.mutate({ targetChannelId: channelId, messageId: msg.id, pin: next });
+    };
+
     const trimmedBackgroundUrl = backgroundUrl?.trim();
     const hasBackground = Boolean(trimmedBackgroundUrl);
 
-    // Có ảnh nền → đặt `background-image` (ghi đè `background-color` của vỏ).
     const backgroundStyle = hasBackground
       ? {
           backgroundImage: `${BACKGROUND_OVERLAY}, url("${trimmedBackgroundUrl}")`,
@@ -46,6 +125,25 @@ const Messages = forwardRef<HTMLDivElement, Props>(
           backgroundRepeat: "no-repeat",
         }
       : undefined;
+
+    useEffect(() => {
+      if (!highlightMessageId) return;
+
+      const targetMessage = messages.find((msg) => msg.id === highlightMessageId);
+      if (!targetMessage) {
+        setIsHoverMessage(false);
+        return;
+      }
+
+      setIsHoverMessage(true);
+
+      // Highlight tự tắt sau 2s (khớp với animation `highlight-fade` trong SCSS).
+      const hoverTimeout = setTimeout(() => {
+        setIsHoverMessage(false);
+      }, 2000);
+
+      return () => clearTimeout(hoverTimeout);
+    }, [highlightMessageId, messages]);
 
     return (
       <div className={styles.messagesWrapper} style={backgroundStyle}>
@@ -74,10 +172,8 @@ const Messages = forwardRef<HTMLDivElement, Props>(
               {messages.map((msg, index) => {
                 const nextMessage = messages[index + 1];
                 const isSameUser = nextMessage?.sender?.id === msg.sender?.id;
-                const hasAttachments = Boolean(msg.attachments?.length);
                 const isMe = msg.sender?.id === user?.id;
                 const isSameTime = compareMessageTime(msg.createdAt, nextMessage?.createdAt);
-                const nickname = msg.sender?.nickname || msg.sender?.displayName;
                 const isNotMessageConfig = msg.messageType === nextMessage?.messageType;
 
                 const isMessageConfig = msg.messageType === messageType.CONFIG;
@@ -86,63 +182,30 @@ const Messages = forwardRef<HTMLDivElement, Props>(
                   return (
                     <MessageConfig
                       key={msg.id}
-                      config={JSON.parse(msg.content) as { action: string }}
+                      config={JSON.parse(msg.content) as MessageConfigPayload}
                       sender={msg.sender as UserType}
                     />
                   );
                 }
 
-                if (isSameUser && isSameTime && isNotMessageConfig) {
-                  return (
-                    <div key={msg.id} className={styles.messageItemSameUser}>
-                      <div className={styles.messageContentWrapper}>
-                        {msg.content && (
-                          <div
-                            className={styles.messageText}
-                            style={{ backgroundColor: isMe ? accentDM : "var(--color-bg-secondary)" }}
-                          >
-                            {msg.content}
-                          </div>
-                        )}
-                        {hasAttachments && <MessageAttachments attachments={msg.attachments} />}
-                      </div>
-                    </div>
-                  );
-                }
+                const isGrouped = isSameUser && isSameTime && isNotMessageConfig;
 
                 return (
-                  <div key={msg.id} className={styles.messageItem}>
-                    <div className={styles.messageAvatar}>
-                      <AvatarFallback
-                        src={msg.sender?.avatar}
-                        alt={msg.sender?.fullName}
-                        size={40}
-                        showStatus={false}
-                      />
-                    </div>
-
-                    <div className={styles.messageContentWrapper}>
-                      <div className={styles.messageMeta}>
-                        <span className={styles.messageSender}>{isMe ? "Bạn" : nickname}</span>
-
-                        <span className={styles.messageTime}>{formatMessageTime(msg.createdAt)}</span>
-                      </div>
-
-                      {msg.content && (
-                        <div
-                          className={styles.messageText}
-                          style={{
-                            backgroundColor: isMe ? accentDM : "var(--color-bg-secondary)",
-                            display: "inline-block",
-                          }}
-                        >
-                          {msg.content}
-                        </div>
-                      )}
-
-                      {hasAttachments && <MessageAttachments attachments={msg.attachments} />}
-                    </div>
-                  </div>
+                  <MessageItem
+                    key={msg.id}
+                    msg={msg}
+                    isMe={isMe}
+                    isGrouped={isGrouped}
+                    accentDM={accentDM}
+                    reactions={reactions[msg.id] ?? []}
+                    isPinned={Boolean(msg.isPinned)}
+                    isHovered={isHoverMessage && msg.id === highlightMessageId}
+                    onReact={handleReact}
+                    onReply={handleReply}
+                    onForward={handleForward}
+                    onPin={handlePinMessage}
+                    onMenuAction={handleMenuAction}
+                  />
                 );
               })}
 

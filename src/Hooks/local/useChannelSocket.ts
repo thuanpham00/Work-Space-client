@@ -9,17 +9,19 @@ import {
   SOCKET_CLIENT_EVENT,
   SOCKET_EMIT_EVENT,
   SOCKET_LISTEN_EVENT,
+  type ChannelPinUpdatedPayload,
 } from "../events";
 
 interface UseChannelSocketOptions {
   onMessage: (message: Message) => void;
   onAttachmentsUpdated: (attachments: Attachment[]) => void;
+  onPinUpdated?: (payload: ChannelPinUpdatedPayload) => void;
 }
 
 /** Thời gian gom nhiều `mark_read` thành 1 lần gửi (ms). */
 const MARK_READ_THROTTLE_MS = 800;
 
-export function useChannelSocket({ onMessage, onAttachmentsUpdated }: UseChannelSocketOptions) {
+export function useChannelSocket({ onMessage, onAttachmentsUpdated, onPinUpdated }: UseChannelSocketOptions) {
   const socket = useBaseStore((state) => state.socket);
   const channelId = useChannelStore((state) => state.channelId);
   const accessToken = useUserStore((state) => state.accessToken);
@@ -27,11 +29,13 @@ export function useChannelSocket({ onMessage, onAttachmentsUpdated }: UseChannel
 
   const onMessageRef = useRef(onMessage);
   const onAttachmentsUpdatedRef = useRef(onAttachmentsUpdated);
+  const onPinUpdatedRef = useRef(onPinUpdated);
 
   useEffect(() => {
     onMessageRef.current = onMessage;
     onAttachmentsUpdatedRef.current = onAttachmentsUpdated;
-  }, [onMessage, onAttachmentsUpdated]);
+    onPinUpdatedRef.current = onPinUpdated;
+  }, [onMessage, onAttachmentsUpdated, onPinUpdated]);
 
   /**
    * Throttle `mark_read`.
@@ -110,6 +114,13 @@ export function useChannelSocket({ onMessage, onAttachmentsUpdated }: UseChannel
       onAttachmentsUpdatedRef.current(attachments);
     };
 
+    const handlePinUpdated = (payload: ChannelPinUpdatedPayload) => {
+      onPinUpdatedRef.current?.(payload);
+
+      // Danh sách tin nhắn đã ghim thay đổi → refetch để panel cập nhật.
+      queryClient.invalidateQueries({ queryKey: ["pinnedMessages", channelId] });
+    };
+
     const handleRefreshChannelSettings = () => {
       queryClient.invalidateQueries({ queryKey: ["channelDetail", channelId, accessToken] });
     };
@@ -121,6 +132,7 @@ export function useChannelSocket({ onMessage, onAttachmentsUpdated }: UseChannel
 
     socket.on(SOCKET_LISTEN_EVENT.RECEIVE_MESSAGE, handleMessage);
     socket.on(SOCKET_LISTEN_EVENT.RECEIVE_ATTACHMENTS, handleChannelAttachmentsUpdated);
+    socket.on(SOCKET_LISTEN_EVENT.CHANNEL_PIN_UPDATED, handlePinUpdated);
 
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_SETTINGS_UPDATED, handleRefreshChannelSettings);
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_NICKNAMES_UPDATED, handleRefreshChannelSettings);
@@ -130,6 +142,7 @@ export function useChannelSocket({ onMessage, onAttachmentsUpdated }: UseChannel
 
       socket.off(SOCKET_LISTEN_EVENT.RECEIVE_MESSAGE, handleMessage);
       socket.off(SOCKET_LISTEN_EVENT.RECEIVE_ATTACHMENTS, handleChannelAttachmentsUpdated);
+      socket.off(SOCKET_LISTEN_EVENT.CHANNEL_PIN_UPDATED, handlePinUpdated);
 
       socket.off(SOCKET_LISTEN_EVENT.CHANNEL_SETTINGS_UPDATED, handleRefreshChannelSettings);
       socket.off(SOCKET_LISTEN_EVENT.CHANNEL_NICKNAMES_UPDATED, handleRefreshChannelSettings);

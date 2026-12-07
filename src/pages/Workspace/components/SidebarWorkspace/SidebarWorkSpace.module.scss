@@ -102,13 +102,6 @@
   font-size: $font-caption-size;
   line-height: $lh-body;
   border-radius: $radius-sm;
-
-  @include hoverable {
-    background: var(--color-bg-secondary);
-    color: var(--color-text);
-  }
-
-  @include focus-ring;
 }
 
 /* modifier applied as separate class to work with CSS Modules */

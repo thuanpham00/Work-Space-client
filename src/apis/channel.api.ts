@@ -15,7 +15,7 @@ import type {
   UpdateChannelMemberRoleResponse,
 } from "../types/channel.type";
 import type { Media } from "../types/media.type";
-import type { Message } from "../types/message.type";
+import type { Message, PinnedMessage } from "../types/message.type";
 import type { QueryBase } from "../types/query.type";
 import type { SuccessResponse } from "../types/utils.type";
 import Http from "../utils/http";
@@ -139,5 +139,21 @@ export const channelApi = {
     return Http.get<SuccessResponse<{ url: string; expiresAt: string | null }>>(
       `/channels/${channelId}/link`,
     );
+  },
+
+  getPinnedMessages: (channelId: string) => {
+    return Http.get<SuccessResponse<{ messages: PinnedMessage[] }>>(`/channels/${channelId}/pins`);
+  },
+
+  /** Ghim 1 tin nhắn vào channel (mọi MEMBER đều ghim được, kể cả channel DM) */
+  pinMessage: (channelId: string, messageId: string) => {
+    return Http.post<SuccessResponse<{ message: PinnedMessage }>>(`/channels/${channelId}/pins`, {
+      messageId,
+    });
+  },
+
+  /** Bỏ ghim 1 tin nhắn khỏi channel (ai cũng bỏ ghim được) */
+  unpinMessage: (channelId: string, messageId: string) => {
+    return Http.delete<SuccessResponse<{ messageId: string }>>(`/channels/${channelId}/pins/${messageId}`);
   },
 };

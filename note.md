@@ -1,6 +1,5 @@
-1/ bug
-
-2/ tính năng
-a/ kick thành viên / thành viên tự rời kênh
-b/ gim tin nhắn 
-b/ làm chức năng tạo workspace
+ tính năng
+1/ kick thành viên / thành viên tự rời kênh
+3/ thả cảm xúc tin nhắn
+4/ gỡ tin nhắn
+5/ làm chức năng tạo workspace

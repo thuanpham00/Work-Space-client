@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { UserType } from "../types/user.type";
+import { DEFAULT_QUICK_EMOJIS, type EmojiType } from "../types/emoji.type";
 
 type AppStoreType = {
   user: UserType | null;
@@ -8,6 +9,9 @@ type AppStoreType = {
 
   accessToken: string | null;
   setAccessToken: (accessToken: string | null) => void;
+
+  emojis: EmojiType[];
+  setEmojis: (emojis: EmojiType[]) => void;
 
   reset: () => void;
 };
@@ -17,6 +21,12 @@ export const useUserStore = create<AppStoreType>()(
     (set) => ({
       user: null,
       accessToken: null,
+
+      emojis: DEFAULT_QUICK_EMOJIS,
+
+      setEmojis: (emojis) => {
+        set({ emojis });
+      },
 
       setUser: (user) => {
         set({ user });
@@ -30,6 +40,7 @@ export const useUserStore = create<AppStoreType>()(
         set({
           user: null,
           accessToken: null,
+          emojis: DEFAULT_QUICK_EMOJIS,
         });
       },
     }),

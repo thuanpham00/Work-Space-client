@@ -111,6 +111,25 @@ export type ChannelCreatedPayload = {
   workspaceId: string;
 };
 
+/**
+ * Payload của `channel_pin_updated`.
+ *
+ * Server (`emitChannelPinUpdated` trong `server/src/socket/events/channel.events.ts`)
+ * emit cho mọi socket đang ở trong room `channel:{channelId}` khi 1 tin nhắn
+ * được ghim / bỏ ghim trong channel đó.
+ *
+ * Chỉ user ĐANG MỞ channel mới nhận event → client dùng để đồng bộ trạng thái
+ * ghim giữa các tab/thiết bị của những user đó.
+ */
+export interface ChannelPinUpdatedPayload {
+  channelId: string;
+  action: "pinned" | "unpinned";
+  messageId: string;
+  pinnedBy: string;
+  pinnedByName: string | null;
+  pinnedAt: string;
+}
+
 export interface ServerToClientEvents {
   // -- auth / vòng đời (đang xử lý ở App.tsx) --
   token_refresh: TokenRefreshPayload;
@@ -128,6 +147,7 @@ export interface ServerToClientEvents {
   workspace_updated: WorkspaceUpdatedPayload;
   workspace_categories_updated: WorkspaceCategoriesUpdatedPayload;
   channel_created: ChannelCreatedPayload;
+  channel_pin_updated: ChannelPinUpdatedPayload;
 
   // -- membership + metadata channel (đang xử lý ở useSocketChannel) --
   channel_invited: ChannelInvitedPayload;
@@ -202,6 +222,7 @@ export const SOCKET_LISTEN_EVENT = {
   WORKSPACE_UPDATED: "workspace_updated",
   WORKSPACE_CATEGORIES_UPDATED: "workspace_categories_updated",
   CHANNEL_CREATED: "channel_created",
+  CHANNEL_PIN_UPDATED: "channel_pin_updated",
   CHANNEL_INVITED: "channel_invited",
   CHANNEL_INVITE_REVOKED: "channel_invite_revoked",
   CHANNEL_REQUEST_SENT: "channel_request_sent",

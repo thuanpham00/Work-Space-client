@@ -1,5 +1,7 @@
-import { useState } from "react";
-import { Pin, Search, PanelRight } from "lucide-react";
+/* eslint-disable react-hooks/exhaustive-deps */
+/* eslint-disable react-hooks/set-state-in-effect */
+import { useEffect, useState } from "react";
+import { Search, PanelRight } from "lucide-react";
 import styles from "./DirectChat.module.scss";
 import InfoUser from "../InfoUser/InfoUser";
 import { useQuery } from "react-query";
@@ -13,6 +15,8 @@ import Loading from "../../../../components/Loading/Loading";
 import { useChannelSocket } from "../../../../Hooks/local/useChannelSocket";
 import useScrollMessage from "../../../../Hooks/local/useScrollMessage";
 import useScrollAttachments from "../../../../Hooks/local/useScrollAttachments";
+import type { ChannelPinUpdatedPayload } from "../../../../Hooks/events";
+import PinnedMessages from "../../../../components/PinnedMessages/PinnedMessages";
 
 export default function DirectChat() {
   const accessToken = useUserStore((app) => app.accessToken);
@@ -32,13 +36,12 @@ export default function DirectChat() {
   const accentDM = channelDMDetail?.config?.accent as string;
   const nickNames = channelDMDetail?.nicknames as ChannelMemberNickname[];
 
-  console.log("backgroundUrlDM", backgroundUrlDM);
-
   const infoReceiver = channelDMDetail?.members?.find((member) => member.userId !== userId);
   const nickName = nickNames?.filter((nickname) => nickname.userId !== userId)[0]?.nickname;
   const displayName = nickName || infoReceiver?.fullName;
 
-  const { messages, setMessages, fetchConversationDataMore, pagination, scrollToBottom } = useScrollMessage();
+  const { messages, setMessages, fetchConversationDataMore, pagination, scrollToBottom, scrollToMessage } =
+    useScrollMessage();
 
   const {
     attachments,
@@ -58,7 +61,53 @@ export default function DirectChat() {
     onAttachmentsUpdated: (attachments) => {
       setAttachments((prev) => [...attachments, ...prev]);
     },
+    onPinUpdated: (message: ChannelPinUpdatedPayload) => {
+      const { messageId, action } = message;
+      const next = action === "pinned";
+
+      setMessages((prev) => {
+        const target = prev.find((msg) => msg.id === messageId);
+        if (!target || target.isPinned === next) return prev;
+
+        return prev.map((msg) => (msg.id === messageId ? { ...msg, isPinned: next } : msg));
+      });
+    },
   });
+
+  const [isSearchingMessage, setIsSearchingMessage] = useState(false);
+  const [messageIdSearching, setMessageIdSearching] = useState<string | null>(null);
+  const [highlightMessageId, setHighlightMessageId] = useState<string | null>(null);
+
+  const handleJumpToMessage = (messageId: string) => {
+    setMessageIdSearching(messageId);
+    const targetMessage = messages.find((msg) => msg.id === messageId);
+    if (targetMessage) {
+      scrollToMessage(messageId);
+      setHighlightMessageId(messageId);
+      setIsSearchingMessage(false);
+    } else {
+      setIsSearchingMessage(true);
+    }
+  };
+
+  useEffect(() => {
+    if (!isSearchingMessage) return;
+    const searchMessage = messages.find((msg) => msg.id === messageIdSearching);
+    if (searchMessage) {
+      setHighlightMessageId(messageIdSearching);
+      setIsSearchingMessage(false);
+      // Chờ 1 nhịp render để chắc chắn DOM của message đã được mount.
+      setTimeout(() => {
+        if (messageIdSearching) scrollToMessage(messageIdSearching);
+      }, 50);
+      return;
+    }
+    if (pagination.page >= pagination.totalPages) {
+      setIsSearchingMessage(false);
+      return;
+    }
+    fetchConversationDataMore();
+  }, [isSearchingMessage, messageIdSearching, pagination.page, pagination.totalPages]);
 
   if (!channelDMDetail) return <Loading tip="Đang tải..." size="default" />;
 
@@ -70,9 +119,7 @@ export default function DirectChat() {
           <span className={styles.statusIndicator}></span>
         </div>
         <div className={styles.headerRight}>
-          <button className={styles.iconButton} title="Tin nhắn đã ghim">
-            <Pin size={20} />
-          </button>
+          <PinnedMessages channelId={channelId as string} onJumpToMessage={handleJumpToMessage} />
 
           <div className={styles.searchWrapper}>
             <input type="text" placeholder="Tìm kiếm" className={styles.searchInput} />
@@ -101,8 +148,8 @@ export default function DirectChat() {
               name: displayName || "",
               subtitle: infoReceiver?.username || "",
               avatar: infoReceiver?.avatar,
-              // status: infoReceiver?.status,
             }}
+            highlightMessageId={highlightMessageId}
           >
             <Composer channelId={channelId as string} />
           </Messages>

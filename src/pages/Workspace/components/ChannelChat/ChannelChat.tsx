@@ -1,5 +1,7 @@
-import { useState } from "react";
-import { Pin, Search, Hash, Lock, PanelRight } from "lucide-react";
+/* eslint-disable react-hooks/exhaustive-deps */
+/* eslint-disable react-hooks/set-state-in-effect */
+import { useEffect, useState } from "react";
+import { Search, Hash, Lock, PanelRight } from "lucide-react";
 import styles from "./ChannelChat.module.scss";
 import Messages from "../../../../components/Messages/Messages";
 import Composer from "../../../../components/Composer/Composer";
@@ -13,6 +15,8 @@ import { useChannelSocket } from "../../../../Hooks/local/useChannelSocket";
 import useScrollMessage from "../../../../Hooks/local/useScrollMessage";
 import Loading from "../../../../components/Loading/Loading";
 import useScrollAttachments from "../../../../Hooks/local/useScrollAttachments";
+import type { ChannelPinUpdatedPayload } from "../../../../Hooks/events";
+import PinnedMessages from "../../../../components/PinnedMessages/PinnedMessages";
 
 export default function ChannelChat() {
   const channelId = useChannelStore((app) => app.channelId);
@@ -33,7 +37,14 @@ export default function ChannelChat() {
   const nickNamesChannel = dataChannelDetail?.nicknames;
   const membersChannel = (dataChannelDetail?.members || []) as ChannelMember[];
 
-  const { messages, setMessages, fetchConversationDataMore, pagination, scrollToBottom } = useScrollMessage();
+  const {
+    messages,
+    setMessages,
+    fetchConversationDataMore,
+    pagination,
+    scrollToBottom,
+    scrollToMessage,
+  } = useScrollMessage();
 
   const {
     attachments,
@@ -53,7 +64,58 @@ export default function ChannelChat() {
     onAttachmentsUpdated: (attachments) => {
       setAttachments((prev) => [...attachments, ...prev]);
     },
+    onPinUpdated: (payload: ChannelPinUpdatedPayload) => {
+      const { messageId, action } = payload;
+      const next = action === "pinned";
+
+      setMessages((prev) => {
+        const target = prev.find((msg) => msg.id === messageId);
+        // Trạng thái không đổi → trả về cùng ref `prev` để React bail out, không re-render list.
+        if (!target || target.isPinned === next) return prev;
+
+        return prev.map((msg) => (msg.id === messageId ? { ...msg, isPinned: next } : msg));
+      });
+    },
   });
+
+  const [isSearchingMessage, setIsSearchingMessage] = useState(false);
+  const [messageIdSearching, setMessageIdSearching] = useState<string | null>(null);
+  /** Id tin nhắn đang được highlight (tự tắt sau 2s trong Messages.tsx). */
+  const [highlightMessageId, setHighlightMessageId] = useState<string | null>(null);
+
+  const handleJumpToMessage = (messageId: string) => {
+    // kiểm tra messageId có đang trong mảng messages hiện tại ko
+    // nếu ko có fetch tiếp api messages trang kế tiếp // cho tới khi tới messageId tồn tại trong mảng messages
+    // sau đó scroll tới messageId đó
+    setMessageIdSearching(messageId);
+    const targetMessage = messages.find((msg) => msg.id === messageId);
+    if (targetMessage) {
+      scrollToMessage(messageId);
+      setHighlightMessageId(messageId);
+      setIsSearchingMessage(false);
+    } else {
+      setIsSearchingMessage(true);
+    }
+  };
+
+  useEffect(() => {
+    if (!isSearchingMessage) return;
+    const searchMessage = messages.find((msg) => msg.id === messageIdSearching);
+    if (searchMessage) {
+      setHighlightMessageId(messageIdSearching);
+      setIsSearchingMessage(false);
+      // Chờ 1 nhịp render để chắc chắn DOM của message đã được mount.
+      setTimeout(() => {
+        if (messageIdSearching) scrollToMessage(messageIdSearching);
+      }, 50);
+      return;
+    }
+    if (pagination.page >= pagination.totalPages) {
+      setIsSearchingMessage(false);
+      return;
+    }
+    fetchConversationDataMore();
+  }, [isSearchingMessage, messageIdSearching, pagination.page, pagination.totalPages]);
 
   if (!dataChannelDetail) {
     return <Loading tip="Đang tải..." size="default" />;
@@ -71,9 +133,7 @@ export default function ChannelChat() {
           <span className={styles.headerName}>{dataChannelDetail.name}</span>
         </div>
         <div className={styles.headerRight}>
-          <button className={styles.iconButton} title="Tin nhắn đã ghim">
-            <Pin size={20} />
-          </button>
+          <PinnedMessages channelId={channelId} onJumpToMessage={handleJumpToMessage} />
 
           <div className={styles.searchWrapper}>
             <input type="text" placeholder="Tìm kiếm" className={styles.searchInput} />
@@ -103,6 +163,7 @@ export default function ChannelChat() {
               subtitle: dataChannelDetail.description,
               isPrivate: dataChannelDetail.isPrivate,
             }}
+            highlightMessageId={highlightMessageId}
           >
             <Composer channelId={channelId} />
           </Messages>

@@ -29,6 +29,48 @@ export const compareMessageTime = (createdAt1: string, createdAt2: string) => {
   return diff < 60000;
 };
 
+/**
+ * Format thời gian rút gọn cho gutter (hiển thị khi hover tin nhắn).
+ *
+ * - Hôm nay      → `8:59 PM`
+ * - Hôm qua      → `Yesterday 8:59 PM`
+ * - Ngày khác    → `12/05/2026 8:59 PM`
+ *
+ * Dùng `en-GB` để ngày/tháng theo thứ tự DD/MM/YYYY (gọn hơn MM/DD/YYYY).
+ */
+export const formatMessageTimeShort = (dateString: string | number | Date) => {
+  if (!dateString) return "";
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return "";
+
+  const now = new Date();
+  const isToday =
+    date.getDate() === now.getDate() &&
+    date.getMonth() === now.getMonth() &&
+    date.getFullYear() === now.getFullYear();
+
+  const yesterday = new Date(now.getTime() - 86400000);
+  const isYesterday =
+    yesterday.getDate() === date.getDate() &&
+    yesterday.getMonth() === date.getMonth() &&
+    yesterday.getFullYear() === date.getFullYear();
+
+  const timeString = date.toLocaleTimeString("en-GB", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
+  if (isToday) return timeString;
+  if (isYesterday) return `Yesterday ${timeString}`;
+
+  const dayString = date.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+  return `${dayString} ${timeString}`;
+};
+
 export const formatMessageTime = (dateString: string | number | Date) => {
   if (!dateString) return "";
   const date = new Date(dateString);
