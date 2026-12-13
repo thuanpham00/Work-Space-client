@@ -2,6 +2,7 @@ import type { CategoryChannel, CategoryChannelBody } from "../types/categoryChan
 import type { Media } from "../types/media.type";
 import type { SuccessResponse } from "../types/utils.type";
 import type {
+  CreateWorkspaceBodyType,
   UpdateWorkspaceBodyType,
   WorkspaceMembersTree,
   WorkspaceType,
@@ -11,6 +12,22 @@ import Http from "../utils/http";
 export const workspaceAPI = {
   getWorkspaces: () => {
     return Http.get<SuccessResponse<{ workspaces: WorkspaceType[]; total: number }>>("/workspaces");
+  },
+
+  create: (data: CreateWorkspaceBodyType) => {
+    return Http.post<SuccessResponse<{ workspace: WorkspaceType }>>("/workspaces", data);
+  },
+
+  /**
+   * Upload avatar TRƯỚC khi tạo workspace.
+   * Response `url` được gửi lại trong body `POST /workspaces` (`avatar`).
+   */
+  uploadAvatarDraft: (file: FormData) => {
+    return Http.post<SuccessResponse<Media>>("/workspaces/avatar", file, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
   },
 
   getWorkspaceById: (workspaceId: string) => {

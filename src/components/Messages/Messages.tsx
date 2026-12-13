@@ -10,12 +10,15 @@ import { useChannelStore } from "../../store/channelStore";
 import { channelApi } from "../../apis/channel.api";
 import HeadChat, { type HeadChatProps } from "./HeadChat";
 import MessageConfig, { type MessageConfigPayload } from "./MessageConfig";
-import MessageItem, { type MessageReaction } from "./MessageItem";
+import MessageItem from "./MessageItem";
+import useMessageReactions from "../../Hooks/local/useMessageReactions";
+import Loading from "../Loading/Loading";
 import type { UserType } from "../../types/user.type";
 import type { Pagination } from "../../types/query.type";
 
 interface Props {
   messages: Message[];
+  setMessages: React.Dispatch<React.SetStateAction<Message[]>>;
   pagination: Pagination;
   fetchConversationDataMore: () => void;
   accentDM: string;
@@ -23,6 +26,9 @@ interface Props {
   emptyState?: HeadChatProps;
   children?: React.ReactNode;
   highlightMessageId?: string | null;
+  isLoading: boolean;
+  /** Người dùng chọn "Chỉnh sửa" ở menu tin nhắn → đẩy tin lên trang chat. */
+  onEdit?: (msg: Message) => void;
 }
 
 const MESSAGES_SCROLLABLE_ID = "messagesScrollableDiv";
@@ -33,6 +39,7 @@ const Messages = forwardRef<HTMLDivElement, Props>(
   (
     {
       messages,
+      setMessages,
       pagination,
       fetchConversationDataMore,
       accentDM,
@@ -40,6 +47,8 @@ const Messages = forwardRef<HTMLDivElement, Props>(
       emptyState,
       children,
       highlightMessageId = null,
+      isLoading,
+      onEdit,
     },
     _,
   ) => {
@@ -48,71 +57,14 @@ const Messages = forwardRef<HTMLDivElement, Props>(
     const hasMessages = messages.length > 0;
     const hasLoadedAllMessages = pagination.totalPages > 0 && pagination.page >= pagination.totalPages;
     const showChannelHead = Boolean(emptyState && (!hasMessages || hasLoadedAllMessages));
+    // Chỉ chặn cả khung chat khi đang tải trang đầu tiên (chưa có tin nhắn nào).
+    // Khi đã có tin nhắn (load thêm trang cũ / realtime) thì giữ nguyên danh sách để không bị nhấp nháy.
+    const showLoading = isLoading && !hasMessages;
 
-    const [reactions, setReactions] = useState<Record<string, MessageReaction[]>>({});
+    // Optimistic + debounce cho cảm xúc; state nằm ngay trong `messages[].reactions`
+    // → API messages, socket và optimistic cùng ghi vào 1 chỗ.
+    const { react: handleReact } = useMessageReactions({ messages, setMessages });
     const [isHoverMessage, setIsHoverMessage] = useState(false);
-
-    const pinMutation = useMutation<
-      unknown,
-      unknown,
-      { targetChannelId: string; messageId: string; pin: boolean }
-    >({
-      mutationFn: ({ targetChannelId, messageId, pin }) =>
-        pin
-          ? channelApi.pinMessage(targetChannelId, messageId)
-          : channelApi.unpinMessage(targetChannelId, messageId),
-    });
-
-    const handleReact = (messageId: string, emoji: string) => {
-      setReactions((prev) => {
-        const list = prev[messageId] ?? [];
-        const existing = list.find((item) => item.emoji === emoji);
-
-        // Click lại emoji đã thả → toggle (bỏ cảm xúc của chính mình).
-        if (existing?.reactedByMe) {
-          const next = list
-            .map((item) =>
-              item.emoji === emoji ? { ...item, count: item.count - 1, reactedByMe: false } : item,
-            )
-            .filter((item) => item.count > 0);
-          return { ...prev, [messageId]: next };
-        }
-
-        if (existing) {
-          return {
-            ...prev,
-            [messageId]: list.map((item) =>
-              item.emoji === emoji ? { ...item, count: item.count + 1, reactedByMe: true } : item,
-            ),
-          };
-        }
-
-        return {
-          ...prev,
-          [messageId]: [...list, { emoji, count: 1, reactedByMe: true }],
-        };
-      });
-    };
-
-    const handleReply = (_msg: Message) => {
-      // TODO: nối vào composer (setReplyTarget).
-    };
-
-    const handleForward = (_msg: Message) => {
-      // TODO: mở modal chọn kênh để chuyển tiếp.
-    };
-
-    const handleMenuAction = (_msg: Message, _action: string) => {
-      // TODO: edit / delete / bookmark.
-    };
-
-    const handlePinMessage = (msg: Message) => {
-      if (!channelId) return;
-
-      const next = !msg.isPinned;
-
-      pinMutation.mutate({ targetChannelId: channelId, messageId: msg.id, pin: next });
-    };
 
     const trimmedBackgroundUrl = backgroundUrl?.trim();
     const hasBackground = Boolean(trimmedBackgroundUrl);
@@ -125,6 +77,52 @@ const Messages = forwardRef<HTMLDivElement, Props>(
           backgroundRepeat: "no-repeat",
         }
       : undefined;
+
+    const pinMutation = useMutation<
+      unknown,
+      unknown,
+      { targetChannelId: string; messageId: string; pin: boolean }
+    >({
+      mutationFn: ({ targetChannelId, messageId, pin }) =>
+        pin
+          ? channelApi.pinMessage(targetChannelId, messageId)
+          : channelApi.unpinMessage(targetChannelId, messageId),
+    });
+
+    const recallMutation = useMutation<unknown, unknown, { targetChannelId: string; messageId: string }>({
+      mutationFn: ({ targetChannelId, messageId }) => channelApi.recallMessage(targetChannelId, messageId),
+    });
+
+    const handleReply = (_msg: Message) => {
+      // TODO: nối vào composer (setReplyTarget).
+    };
+
+    const handleForward = (_msg: Message) => {
+      // TODO: mở modal chọn kênh để chuyển tiếp.
+    };
+
+    const handleMenuAction = (msg: Message, action: string) => {
+      if (action === "delete") {
+        if (!channelId) return;
+
+        setMessages((prev) => prev.filter((item) => item.id !== msg.id));
+
+        recallMutation.mutate({ targetChannelId: channelId, messageId: msg.id });
+        return;
+      }
+    };
+
+    const handlePinMessage = (msg: Message) => {
+      if (!channelId) return;
+
+      const next = !msg.isPinned;
+
+      pinMutation.mutate({ targetChannelId: channelId, messageId: msg.id, pin: next });
+    };
+
+    const handleEdit = (msg: Message) => {
+      onEdit?.(msg);
+    };
 
     useEffect(() => {
       if (!highlightMessageId) return;
@@ -151,7 +149,9 @@ const Messages = forwardRef<HTMLDivElement, Props>(
           className={`${styles.messagesList} ${!hasMessages ? styles.messagesListEmpty : ""}`}
           id={MESSAGES_SCROLLABLE_ID}
         >
-          {!hasMessages && showChannelHead ? (
+          {showLoading ? (
+            <Loading tip="Đang tải..." size="default" />
+          ) : !hasMessages && showChannelHead ? (
             <div className={styles.channelHead}>
               <HeadChat {...emptyState!} />
             </div>
@@ -163,6 +163,7 @@ const Messages = forwardRef<HTMLDivElement, Props>(
                 display: "flex",
                 flexDirection: "column-reverse",
                 width: "100%",
+                overflow: "visible",
               }}
               inverse
               hasMore={pagination.page < pagination.totalPages}
@@ -197,13 +198,14 @@ const Messages = forwardRef<HTMLDivElement, Props>(
                     isMe={isMe}
                     isGrouped={isGrouped}
                     accentDM={accentDM}
-                    reactions={reactions[msg.id] ?? []}
+                    reactions={msg.reactions ?? []}
                     isPinned={Boolean(msg.isPinned)}
                     isHovered={isHoverMessage && msg.id === highlightMessageId}
                     onReact={handleReact}
                     onReply={handleReply}
                     onForward={handleForward}
                     onPin={handlePinMessage}
+                    onEdit={handleEdit}
                     onMenuAction={handleMenuAction}
                   />
                 );

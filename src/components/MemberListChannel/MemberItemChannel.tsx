@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { MessageSquare, MoreHorizontal, ShieldCheck, ShieldMinus, UserMinus, UserX } from "lucide-react";
 import { App, Dropdown, type MenuProps } from "antd";
-import { useMutation } from "react-query";
+import { useMutation, useQueryClient } from "react-query";
 import AvatarFallback from "../AvatarFallback/AvatarFallback";
 import { ChannelMemberRole, type ChannelMember } from "../../types/channel.type";
 import { useChannelStore } from "../../store/channelStore";
@@ -15,15 +15,23 @@ interface MemberItemChannelProps {
 }
 
 export default function MemberItemChannel({ member, showMenu = true }: MemberItemChannelProps) {
-  const { notification } = App.useApp();
+  const { notification, modal } = App.useApp();
+  const queryClient = useQueryClient();
 
   const [menuOpen, setMenuOpen] = useState(false);
-  // Role của người đang xem: chỉ channel OWNER mới được phân quyền / xóa thành viên.
+  // Role của người đang xem: OWNER được phân quyền/xóa mọi ADMIN/MEMBER,
+  // ADMIN chỉ được xóa MEMBER.
   const viewerRole = useChannelStore((state) => state.channelRole);
   const channelId = useChannelStore((state) => state.channelId);
   const userId = useUserStore((state) => state.user?.id);
   const isChannelOwner = viewerRole === ChannelMemberRole.OWNER;
+  const isChannelAdmin = viewerRole === ChannelMemberRole.ADMIN;
+  const isSelf = userId === member.userId;
   const canManageMember = isChannelOwner && member.role !== ChannelMemberRole.OWNER;
+  const canKick =
+    !isSelf &&
+    member.role !== ChannelMemberRole.OWNER &&
+    (isChannelOwner || (isChannelAdmin && member.role === ChannelMemberRole.MEMBER));
 
   const updateRoleMutation = useMutation({
     mutationFn: ({ userId, role }: { userId: string; role: ChannelMemberRole }) =>
@@ -39,6 +47,35 @@ export default function MemberItemChannel({ member, showMenu = true }: MemberIte
       });
     },
   });
+
+  const kickMutation = useMutation({
+    mutationFn: () => channelApi.kickMember(channelId, member.userId),
+    onSuccess: () => {
+      notification.success({
+        message: `Đã xóa ${member.fullName} khỏi kênh`,
+        placement: "topRight",
+        duration: 4,
+      });
+      queryClient.invalidateQueries({ queryKey: ["channelDetail", channelId] });
+    },
+  });
+
+  const confirmKick = useCallback(
+    (target: ChannelMember) => {
+      modal.confirm({
+        title: `Xóa ${target.fullName} khỏi kênh?`,
+        content:
+          target.role === ChannelMemberRole.ADMIN
+            ? "Người này đang là quản trị viên. Họ sẽ bị gỡ khỏi kênh ngay."
+            : "Thành viên này sẽ không còn truy cập kênh. Tin nhắn cũ vẫn được giữ nguyên.",
+        okText: "Xóa",
+        okButtonProps: { danger: true },
+        cancelText: "Hủy",
+        onOk: () => kickMutation.mutateAsync(),
+      });
+    },
+    [kickMutation, modal],
+  );
 
   const getMemberMenuItems = useCallback(
     (target: ChannelMember): MenuProps["items"] => {
@@ -57,38 +94,51 @@ export default function MemberItemChannel({ member, showMenu = true }: MemberIte
         },
       ];
 
-      if (!canManageMember) return items;
+      const menuItems: MenuProps["items"] = [...items];
 
-      // Gán quyền admin cho MEMBER, gỡ quyền admin khỏi ADMIN.
-      const isTargetAdmin = target.role === ChannelMemberRole.ADMIN;
+      if (canManageMember) {
+        // Gán quyền admin cho MEMBER, gỡ quyền admin khỏi ADMIN.
+        const isTargetAdmin = target.role === ChannelMemberRole.ADMIN;
 
-      return [
-        ...items,
-        { type: "divider" },
-        {
-          key: "role",
-          label: isTargetAdmin ? "Gỡ quyền admin" : "Gán quyền admin",
-          icon: isTargetAdmin ? <ShieldMinus size={16} /> : <ShieldCheck size={16} />,
-          disabled: updateRoleMutation.isLoading,
-          onClick: () => {
-            updateRoleMutation.mutate({
-              userId: target.userId,
-              role: isTargetAdmin ? ChannelMemberRole.MEMBER : ChannelMemberRole.ADMIN,
-            });
-            // Đóng menu sau khi chọn để không giữ trạng thái hover lâu
-            setMenuOpen(false);
+        menuItems.push(
+          { type: "divider" },
+          {
+            key: "role",
+            label: isTargetAdmin ? "Gỡ quyền admin" : "Gán quyền admin",
+            icon: isTargetAdmin ? <ShieldMinus size={16} /> : <ShieldCheck size={16} />,
+            disabled: updateRoleMutation.isLoading,
+            onClick: () => {
+              updateRoleMutation.mutate({
+                userId: target.userId,
+                role: isTargetAdmin ? ChannelMemberRole.MEMBER : ChannelMemberRole.ADMIN,
+              });
+              // Đóng menu sau khi chọn để không giữ trạng thái hover lâu
+              setMenuOpen(false);
+            },
           },
-        },
-        {
-          key: "kick",
-          label: "Xóa khỏi kênh",
-          icon: <UserMinus size={16} />,
-          danger: true,
-          onClick: () => console.log("Xóa khỏi kênh", target.userId),
-        },
-      ];
+        );
+      }
+
+      if (canKick) {
+        menuItems.push(
+          { type: "divider" },
+          {
+            key: "kick",
+            label: "Xóa khỏi kênh",
+            icon: <UserMinus size={16} />,
+            danger: true,
+            disabled: kickMutation.isLoading,
+            onClick: () => {
+              setMenuOpen(false);
+              confirmKick(target);
+            },
+          },
+        );
+      }
+
+      return menuItems;
     },
-    [canManageMember, updateRoleMutation],
+    [canManageMember, canKick, updateRoleMutation, kickMutation.isLoading, confirmKick],
   );
 
   const roleDesc =

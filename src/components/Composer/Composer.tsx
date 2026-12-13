@@ -1,9 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Smile, Send, FileChartColumn, Plus, UploadIcon, ChartNoAxesCombined } from "lucide-react";
+import { Smile, Send, FileChartColumn, Plus, UploadIcon, ChartNoAxesCombined, X } from "lucide-react";
 import styles from "./Composer.module.scss";
 import EmojiMessage from "../EmojiMessage/EmojiMessage";
 import { useState, useRef, useEffect } from "react";
-import { messageType, type MessageType, type TypeDisplayMessage } from "../../types/message.type";
+import { messageType, type Message, type MessageType, type TypeDisplayMessage } from "../../types/message.type";
 import GifPicker from "../GiphyMessage/GiphyMessage";
 import { AiOutlineGif } from "react-icons/ai";
 import { useBaseStore } from "../../store/baseStore";
@@ -11,16 +11,39 @@ import { Button, Dropdown, type UploadFile } from "antd";
 import type { UploadMultipleFileRef } from "../UploadMultipleFile/UploadMultipleFile";
 import UploadMultipleFile from "../UploadMultipleFile/UploadMultipleFile";
 
-export default function Composer({ channelId }: { channelId: string }) {
+interface ComposerProps {
+  channelId: string;
+  editingMessage?: Message | null;
+  onCancelEdit?: () => void;
+  onSubmitEdit?: (content: string) => void;
+}
+
+export default function Composer({ channelId, editingMessage = null, onCancelEdit, onSubmitEdit }: ComposerProps) {
   const [inputValue, setInputValue] = useState("");
   const socket = useBaseStore((app) => app.socket);
   const [typeMessage] = useState<MessageType>(messageType.TEXT);
   const [fileList, setFileList] = useState<UploadFile[]>([]);
 
   const uploadRef = useRef<UploadMultipleFileRef>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const [typeDisplayMessage, setTypeDisplayMessage] = useState<TypeDisplayMessage | null>(null);
   const actionBtnWrapperRef = useRef<HTMLDivElement>(null);
+
+  // Vào edit mode: đổ nội dung cũ vào input (adjust state ngay trong render theo pattern React,
+  // tránh setState trong effect gây cascading render).
+  const [syncedEditingId, setSyncedEditingId] = useState<string | null>(null);
+  if (editingMessage && editingMessage.id !== syncedEditingId) {
+    setSyncedEditingId(editingMessage.id);
+    setInputValue(editingMessage.content);
+  } else if (!editingMessage && syncedEditingId) {
+    setSyncedEditingId(null);
+  }
+
+  useEffect(() => {
+    if (!editingMessage) return;
+    inputRef.current?.focus();
+  }, [editingMessage]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -42,6 +65,16 @@ export default function Composer({ channelId }: { channelId: string }) {
 
   const handleSendMessage = (e?: React.FormEvent | React.KeyboardEvent) => {
     e?.preventDefault();
+
+    // Đang chỉnh sửa: lưu nội dung mới thay vì gửi tin mới.
+    if (editingMessage) {
+      const next = inputValue.trim();
+      if (!next) return;
+      onSubmitEdit?.(next);
+      setInputValue("");
+      return;
+    }
+
     if (!inputValue.trim() && fileList.length === 0) return;
 
     socket?.emit("send_message", {
@@ -52,6 +85,18 @@ export default function Composer({ channelId }: { channelId: string }) {
     });
     setInputValue("");
     setFileList([]);
+  };
+
+  const handleCancelEdit = () => {
+    onCancelEdit?.();
+    setInputValue("");
+  };
+
+  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Escape" && editingMessage) {
+      e.preventDefault();
+      handleCancelEdit();
+    }
   };
 
   const handleSendGiphyMessage = (gif: any) => {
@@ -82,6 +127,14 @@ export default function Composer({ channelId }: { channelId: string }) {
 
   return (
     <div className={styles.inputForm}>
+      {editingMessage && (
+        <div className={styles.editingBar}>
+          <span className={styles.editingText}>Đang chỉnh sửa tin nhắn</span>
+          <button type="button" className={styles.editingCancel} onClick={handleCancelEdit} aria-label="Huỷ chỉnh sửa">
+            <X size={14} />
+          </button>
+        </div>
+      )}
       <form onSubmit={handleSendMessage}>
         <div className={styles.inputContainer}>
           <UploadMultipleFile
@@ -97,10 +150,12 @@ export default function Composer({ channelId }: { channelId: string }) {
             </Dropdown>
 
             <input
+              ref={inputRef}
               type="text"
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
-              placeholder={`Nhắn `}
+              onKeyDown={handleInputKeyDown}
+              placeholder={editingMessage ? "Chỉnh sửa tin nhắn..." : "Nhắn"}
               className={styles.chatInput}
             />
             <div className={styles.inputActions} ref={actionBtnWrapperRef}>

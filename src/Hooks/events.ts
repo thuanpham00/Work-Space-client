@@ -90,7 +90,72 @@ export type WorkspaceUpdatedPayload = {
   description?: string | null;
 };
 
+/**
+ * Payload của `channel_member_kicked`.
+ *
+ * Server (`notifyChannelMemberKicked` trong `server/src/socket/events/channel.events.ts`)
+ * emit cho đúng người bị kick qua room `user:{id}`.
+ *
+ * `kickedById` / `kickedByName` = người thực hiện kick.
+ */
+export type ChannelMemberKickedEventPayload = {
+  channelId: string;
+  channelName: string | null;
+  workspaceId: string | null;
+  inviteToken: string | null;
+  type: "member";
+  userId: string;
+  kickedById: string;
+  kickedByName: string;
+};
+
+/**
+ * Payload của `channel_member_removed`.
+ *
+ * Tái dùng `emitChannelMembersUpdated` → payload giống `channel_updated`.
+ * Gửi cho các member CÒN LẠI (người bị kick đã thành LEFT nên không nhận).
+ */
+export type ChannelMemberRemovedPayload = ChannelUpdatedPayload;
+
+/**
+ * Payload của `channel_member_left`.
+ *
+ * Server emit cho chính người vừa rời kênh (đồng bộ tab / thiết bị khác).
+ * Không có `type` như `ChannelEventBase` vì đây là event tự thân, không phải hành động của admin.
+ */
+export type ChannelMemberLeftPayload = {
+  channelId: string;
+  channelName: string | null;
+  workspaceId: string | null;
+  inviteToken: string | null;
+};
+
+/**
+ * Payload của `channel_deleted`.
+ *
+ * Server emit cho từng member ACTIVE khi kênh bị đóng (soft delete).
+ */
+export type ChannelDeletedPayload = {
+  channelId: string;
+  channelName: string | null;
+  workspaceId: string | null;
+  inviteToken: string | null;
+  type: "deleted";
+  deletedById: string;
+  deletedByName: string;
+};
+
 export type WorkspaceCategoriesUpdatedPayload = {
+  workspaceId: string;
+};
+
+/**
+ * Payload của `workspace_created`.
+ *
+ * Server emit cho chính owner khi họ tạo workspace thành công → đồng bộ
+ * các tab / thiết bị khác đang mở danh sách workspace ở sidebar.
+ */
+export type WorkspaceCreatedPayload = {
   workspaceId: string;
 };
 
@@ -130,6 +195,58 @@ export interface ChannelPinUpdatedPayload {
   pinnedAt: string;
 }
 
+/**
+ * Payload của `message_reaction_updated`.
+ *
+ * Mirror `MessageReactionUpdatedPayload` bên server. `reactions` là trạng thái
+ * ĐẦY ĐỦ của tin nhắn sau khi đổi → client thay thế, không cộng dồn.
+ */
+export interface MessageReactionUpdatedPayload {
+  channelId: string;
+  messageId: string;
+  /** User vừa thao tác → bỏ qua echo của chính mình nếu đã optimistic. */
+  actorId: string;
+  reactions: {
+    emoji: string;
+    unified: string;
+    shortcode: string;
+    count: number;
+    userIds: string[];
+    users: {
+      id: string;
+      fullName: string | null;
+      username: string | null;
+      avatar: string | null;
+    }[];
+    reactedByMe: boolean;
+  }[];
+}
+
+/**
+ * Payload của `message_recalled`.
+ *
+ * Mirror `MessageRecalledPayload` bên server. Không có nội dung (đã xoá)
+ * → client chỉ cần id để thay tin nhắn thành placeholder.
+ */
+export interface MessageRecalledPayload {
+  channelId: string;
+  messageId: string;
+  senderId: string;
+}
+
+/**
+ * Payload của `message_edited`.
+ *
+ * Mirror `MessageEditedPayload` bên server.
+ */
+export interface MessageEditedPayload {
+  channelId: string;
+  messageId: string;
+  content: string;
+  updatedAt: string;
+  senderId: string;
+}
+
 export interface ServerToClientEvents {
   // -- auth / vòng đời (đang xử lý ở App.tsx) --
   token_refresh: TokenRefreshPayload;
@@ -146,8 +263,12 @@ export interface ServerToClientEvents {
   channel_role_updated: ChannelRoleUpdatedPayload;
   workspace_updated: WorkspaceUpdatedPayload;
   workspace_categories_updated: WorkspaceCategoriesUpdatedPayload;
+  workspace_created: WorkspaceCreatedPayload;
   channel_created: ChannelCreatedPayload;
   channel_pin_updated: ChannelPinUpdatedPayload;
+  message_reaction_updated: MessageReactionUpdatedPayload;
+  message_recalled: MessageRecalledPayload;
+  message_edited: MessageEditedPayload;
 
   // -- membership + metadata channel (đang xử lý ở useSocketChannel) --
   channel_invited: ChannelInvitedPayload;
@@ -158,6 +279,10 @@ export interface ServerToClientEvents {
   channel_invite_withdrawn: ChannelInviteWithdrawnPayload;
   channel_request_resolved: ChannelRequestResolvedPayload;
   channel_request_withdrawn: ChannelRequestWithdrawnPayload;
+  channel_member_kicked: ChannelMemberKickedEventPayload;
+  channel_member_removed: ChannelMemberRemovedPayload;
+  channel_member_left: ChannelMemberLeftPayload;
+  channel_deleted: ChannelDeletedPayload;
 
   // -- badge unread sidebar (đang xử lý ở ListMenu.tsx) --
   channel_unread: ChannelUnreadPayload;
@@ -221,8 +346,12 @@ export const SOCKET_LISTEN_EVENT = {
   CHANNEL_ROLE_UPDATED: "channel_role_updated",
   WORKSPACE_UPDATED: "workspace_updated",
   WORKSPACE_CATEGORIES_UPDATED: "workspace_categories_updated",
+  WORKSPACE_CREATED: "workspace_created",
   CHANNEL_CREATED: "channel_created",
   CHANNEL_PIN_UPDATED: "channel_pin_updated",
+  MESSAGE_REACTION_UPDATED: "message_reaction_updated",
+  MESSAGE_RECALLED: "message_recalled",
+  MESSAGE_EDITED: "message_edited",
   CHANNEL_INVITED: "channel_invited",
   CHANNEL_INVITE_REVOKED: "channel_invite_revoked",
   CHANNEL_REQUEST_SENT: "channel_request_sent",
@@ -231,6 +360,10 @@ export const SOCKET_LISTEN_EVENT = {
   CHANNEL_INVITE_WITHDRAWN: "channel_invite_withdrawn",
   CHANNEL_REQUEST_RESOLVED: "channel_request_resolved",
   CHANNEL_REQUEST_WITHDRAWN: "channel_request_withdrawn",
+  CHANNEL_MEMBER_KICKED: "channel_member_kicked",
+  CHANNEL_MEMBER_REMOVED: "channel_member_removed",
+  CHANNEL_MEMBER_LEFT: "channel_member_left",
+  CHANNEL_DELETED: "channel_deleted",
   CHANNEL_UNREAD: "channel_unread",
   CHANNEL_READ: "channel_read",
   NOTIFICATION_READ: "notification_read",

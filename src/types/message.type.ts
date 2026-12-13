@@ -3,6 +3,28 @@ import type { UserType } from "./user.type";
 
 export type TypeDisplayMessage = "emoji" | "gif" | "file";
 
+export type MessageReaction = {
+  /** Ký tự emoji để render, vd "👍" */
+  emoji: string;
+  /** Canonical key (codepoint hex lowercase), vd "1f44d" */
+  unified: string;
+  /** Shortcode chính, vd "+1" */
+  shortcode: string;
+  /** Số người đã thả emoji này */
+  count: number;
+  /** Danh sách id user đã thả */
+  userIds: string[];
+  /** Thông tin người đã thả (để tooltip "ai thả cảm xúc này") */
+  users: {
+    id: string;
+    fullName: string | null;
+    username: string | null;
+    avatar: string | null;
+  }[];
+  /** User đang đăng nhập đã thả emoji này chưa */
+  reactedByMe: boolean;
+};
+
 export type Message = {
   id: string;
   channelId: string;
@@ -12,21 +34,13 @@ export type Message = {
   replyToId?: string;
   createdAt: string;
   updatedAt: string;
-  deletedAt: UserType;
+  deletedAt: string | null;
   isPinned: boolean;
   sender: UserType;
   attachments: Attachment[];
+  reactions: MessageReaction[];
 };
 
-/**
- * Tin nhắn đã ghim trong 1 channel.
- *
- * - Shape GIỐNG HỆT API messages (`GET /channels/:id/messages`)
- *   → client tái dùng được component hiển thị tin nhắn cho danh sách ghim.
- * - Nội dung lấy từ message HIỆN TẠI (server luôn join message hiện tại)
- *   → tin nhắn bị sửa sau khi ghim vẫn hiện nội dung mới.
- * - Bổ sung metadata ghim: `pinnedId`, `pinnedBy`, `pinnedAt`, `pinnedByUser`.
- */
 export type PinnedMessage = Message & {
   /** Id của record trong bảng pinned_messages */
   pinnedId: string;

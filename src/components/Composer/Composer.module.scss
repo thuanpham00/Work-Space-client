@@ -7,6 +7,47 @@
   padding: 0 $spacing-xs $spacing-sm;
 }
 
+// Thanh "đang chỉnh sửa" nằm phía trên input.
+.editingBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-sm;
+
+  padding: $spacing-xs $spacing-md;
+  margin-bottom: $spacing-xs;
+
+  border-left: 3px solid var(--color-primary);
+  border-radius: $radius-sm;
+  background-color: var(--color-bg-secondary);
+}
+
+.editingText {
+  font-size: $font-caption-size;
+  line-height: $lh-body;
+  color: var(--color-text-secondary);
+}
+
+.editingCancel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 2px;
+  border: none;
+  border-radius: $radius-sm;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+
+  transition: $transition-fast;
+
+  &:hover {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+  }
+}
+
 .inputContainer {
   position: relative;
   background-color: var(--color-bg);

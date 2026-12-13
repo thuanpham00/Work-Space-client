@@ -10,18 +10,31 @@ import {
   SOCKET_EMIT_EVENT,
   SOCKET_LISTEN_EVENT,
   type ChannelPinUpdatedPayload,
+  type MessageEditedPayload,
+  type MessageReactionUpdatedPayload,
+  type MessageRecalledPayload,
 } from "../events";
 
 interface UseChannelSocketOptions {
   onMessage: (message: Message) => void;
   onAttachmentsUpdated: (attachments: Attachment[]) => void;
   onPinUpdated?: (payload: ChannelPinUpdatedPayload) => void;
+  onReactionUpdated?: (payload: MessageReactionUpdatedPayload) => void;
+  onMessageRecalled?: (payload: MessageRecalledPayload) => void;
+  onMessageEdited?: (payload: MessageEditedPayload) => void;
 }
 
 /** Thời gian gom nhiều `mark_read` thành 1 lần gửi (ms). */
 const MARK_READ_THROTTLE_MS = 800;
 
-export function useChannelSocket({ onMessage, onAttachmentsUpdated, onPinUpdated }: UseChannelSocketOptions) {
+export function useChannelSocket({
+  onMessage,
+  onAttachmentsUpdated,
+  onPinUpdated,
+  onReactionUpdated,
+  onMessageRecalled,
+  onMessageEdited,
+}: UseChannelSocketOptions) {
   const socket = useBaseStore((state) => state.socket);
   const channelId = useChannelStore((state) => state.channelId);
   const accessToken = useUserStore((state) => state.accessToken);
@@ -30,12 +43,18 @@ export function useChannelSocket({ onMessage, onAttachmentsUpdated, onPinUpdated
   const onMessageRef = useRef(onMessage);
   const onAttachmentsUpdatedRef = useRef(onAttachmentsUpdated);
   const onPinUpdatedRef = useRef(onPinUpdated);
+  const onReactionUpdatedRef = useRef(onReactionUpdated);
+  const onMessageRecalledRef = useRef(onMessageRecalled);
+  const onMessageEditedRef = useRef(onMessageEdited);
 
   useEffect(() => {
     onMessageRef.current = onMessage;
     onAttachmentsUpdatedRef.current = onAttachmentsUpdated;
     onPinUpdatedRef.current = onPinUpdated;
-  }, [onMessage, onAttachmentsUpdated, onPinUpdated]);
+    onReactionUpdatedRef.current = onReactionUpdated;
+    onMessageRecalledRef.current = onMessageRecalled;
+    onMessageEditedRef.current = onMessageEdited;
+  }, [onMessage, onAttachmentsUpdated, onPinUpdated, onReactionUpdated, onMessageRecalled, onMessageEdited]);
 
   /**
    * Throttle `mark_read`.
@@ -121,6 +140,18 @@ export function useChannelSocket({ onMessage, onAttachmentsUpdated, onPinUpdated
       queryClient.invalidateQueries({ queryKey: ["pinnedMessages", channelId] });
     };
 
+    const handleReactionUpdated = (payload: MessageReactionUpdatedPayload) => {
+      onReactionUpdatedRef.current?.(payload);
+    };
+
+    const handleMessageRecalled = (payload: MessageRecalledPayload) => {
+      onMessageRecalledRef.current?.(payload);
+    };
+
+    const handleMessageEdited = (payload: MessageEditedPayload) => {
+      onMessageEditedRef.current?.(payload);
+    };
+
     const handleRefreshChannelSettings = () => {
       queryClient.invalidateQueries({ queryKey: ["channelDetail", channelId, accessToken] });
     };
@@ -133,6 +164,9 @@ export function useChannelSocket({ onMessage, onAttachmentsUpdated, onPinUpdated
     socket.on(SOCKET_LISTEN_EVENT.RECEIVE_MESSAGE, handleMessage);
     socket.on(SOCKET_LISTEN_EVENT.RECEIVE_ATTACHMENTS, handleChannelAttachmentsUpdated);
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_PIN_UPDATED, handlePinUpdated);
+    socket.on(SOCKET_LISTEN_EVENT.MESSAGE_REACTION_UPDATED, handleReactionUpdated);
+    socket.on(SOCKET_LISTEN_EVENT.MESSAGE_RECALLED, handleMessageRecalled);
+    socket.on(SOCKET_LISTEN_EVENT.MESSAGE_EDITED, handleMessageEdited);
 
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_SETTINGS_UPDATED, handleRefreshChannelSettings);
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_NICKNAMES_UPDATED, handleRefreshChannelSettings);
@@ -143,6 +177,9 @@ export function useChannelSocket({ onMessage, onAttachmentsUpdated, onPinUpdated
       socket.off(SOCKET_LISTEN_EVENT.RECEIVE_MESSAGE, handleMessage);
       socket.off(SOCKET_LISTEN_EVENT.RECEIVE_ATTACHMENTS, handleChannelAttachmentsUpdated);
       socket.off(SOCKET_LISTEN_EVENT.CHANNEL_PIN_UPDATED, handlePinUpdated);
+      socket.off(SOCKET_LISTEN_EVENT.MESSAGE_REACTION_UPDATED, handleReactionUpdated);
+      socket.off(SOCKET_LISTEN_EVENT.MESSAGE_RECALLED, handleMessageRecalled);
+      socket.off(SOCKET_LISTEN_EVENT.MESSAGE_EDITED, handleMessageEdited);
 
       socket.off(SOCKET_LISTEN_EVENT.CHANNEL_SETTINGS_UPDATED, handleRefreshChannelSettings);
       socket.off(SOCKET_LISTEN_EVENT.CHANNEL_NICKNAMES_UPDATED, handleRefreshChannelSettings);

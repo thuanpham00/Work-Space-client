@@ -253,3 +253,11 @@ export interface ChannelRequestWithdrawnPayload extends ChannelEventBase {
   requesterName: string | null;
   requesterAvatar?: string | null;
 }
+
+/** User bị kick khỏi channel (gửi riêng cho người bị kick qua room `user:{id}`) */
+export interface ChannelMemberKickedPayload extends ChannelEventBase {
+  type: "member";
+  userId: string;
+  kickedById: string;
+  kickedByName: string;
+}

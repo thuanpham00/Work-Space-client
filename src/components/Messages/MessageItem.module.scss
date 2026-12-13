@@ -113,6 +113,15 @@
   overflow-wrap: break-word;
 }
 
+// Placeholder cho tin nhắn đã thu hồi.
+.recalled {
+  font-size: $font-caption-size;
+  line-height: $lh-body;
+  font-style: italic;
+  color: var(--color-text-secondary);
+  padding: $spacing-xs $spacing-sm;
+}
+
 .text {
   font-size: $font-caption-size;
   line-height: $lh-body;

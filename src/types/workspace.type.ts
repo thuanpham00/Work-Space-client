@@ -46,17 +46,25 @@ export enum ChannelCreationPolicy {
   ALL_MEMBERS = "ALL_MEMBERS",
 }
 
-/**
- * Body cập nhật workspace (owner).
- *
- * - `avatar: ""` → server set `null` (xoá ảnh đại diện).
- * - `policy` → đổi chính sách tạo kênh.
- */
 export type UpdateWorkspaceBodyType = {
   name?: string;
   description?: string | null;
   avatar?: string | null;
   policy?: ChannelCreationPolicy;
+};
+
+export type CreateWorkspaceBodyType = {
+  name: string;
+  description?: string | null;
+  avatar?: string | null;
+  policy?: ChannelCreationPolicy;
+  categoryName?: string;
+  channel?: {
+    name: string;
+    description?: string | null;
+    type: string;
+    isPrivate?: boolean;
+  } | null;
 };
 
 export enum InviteDenialReason {

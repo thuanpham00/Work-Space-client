@@ -1,0 +1,19 @@
+@use "../../styles/variables" as *;
+@use "../../styles/mixins" as *;
+
+// Footer: nút phụ (Huỷ/Quay lại) đứng cạnh nút chính (Tiếp/Tạo) ở mép phải.
+.modalFooter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+// Nội dung 4 bước có thể cao hơn viewport → scroll trong modal,
+// không để cả trang web phía sau bị scroll.
+.modalBody {
+  max-height: 75vh;
+  overflow-y: auto;
+  padding-right: 4px; // chừa chỗ cho scrollbar, nội dung không sát mép
+  @include custom-scrollbar;
+}

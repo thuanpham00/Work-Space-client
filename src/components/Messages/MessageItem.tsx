@@ -3,15 +3,38 @@ import { Tooltip } from "antd";
 import { Pin } from "lucide-react";
 import styles from "./MessageItem.module.scss";
 import { formatMessageTimeShort } from "../../utils/utils";
-import type { Message } from "../../types/message.type";
+import type { Message, MessageReaction } from "../../types/message.type";
+import type { EmojiType } from "../../types/emoji.type";
 import AvatarFallback from "../AvatarFallback/AvatarFallback";
 import MessageAttachments from "../MessageAttachments/MessageAttachments";
 import MessageActions from "./MessageActions";
+import { useUserStore } from "../../store/userStore";
 
-export interface MessageReaction {
-  emoji: string;
-  count: number;
-  reactedByMe: boolean;
+export type { MessageReaction };
+
+/** Số người hiện tên trong tooltip trước khi gộp thành "+N người khác". */
+const TOOLTIP_MAX_NAMES = 5;
+
+function ReactionTooltipContent({ reaction }: { reaction: MessageReaction }) {
+  const myId = useUserStore((state) => state.user?.id);
+  const names = reaction.users.map((user) =>
+    // Chính mình → "Bạn" cho thân thiện, đồng bộ với tên người gửi ở đầu tin nhắn.
+    user.id === myId ? "Bạn" : user.fullName?.trim() || user.username?.trim() || "Người dùng",
+  );
+  const shown = names.slice(0, TOOLTIP_MAX_NAMES);
+  const rest = names.length - shown.length;
+
+  return (
+    <div>
+      {shown.map((name, index) => (
+        <div key={`${name}-${index}`}>{name}</div>
+      ))}
+      {rest > 0 && <div>+{rest} người khác</div>}
+      <div style={{ opacity: 0.7 }}>
+        {reaction.reactedByMe ? "Bấm để bỏ cảm xúc" : "Bấm để thả cảm xúc"}
+      </div>
+    </div>
+  );
 }
 
 interface Props {
@@ -22,10 +45,11 @@ interface Props {
   reactions: MessageReaction[];
   isPinned: boolean;
   isHovered?: boolean;
-  onReact: (messageId: string, emoji: string) => void;
+  onReact: (messageId: string, emoji: EmojiType) => void;
   onReply: (msg: Message) => void;
   onForward: (msg: Message) => void;
   onPin: (msg: Message) => void;
+  onEdit: (msg: Message) => void;
   onMenuAction: (msg: Message, action: string) => void;
 }
 
@@ -41,6 +65,7 @@ export default function MessageItem({
   onReply,
   onForward,
   onPin,
+  onEdit,
   onMenuAction,
 }: Props) {
   const [hovered, setHovered] = useState(false);
@@ -49,9 +74,10 @@ export default function MessageItem({
   const displayName =
     nickname || msg.sender?.fullName?.trim() || msg.sender?.username?.trim() || "Người dùng";
 
+  const isRecalled = Boolean(msg.deletedAt);
   const hasAttachments = Boolean(msg.attachments?.length);
 
-  const handleReact = (emoji: string) => onReact(msg.id, emoji);
+  const handleReact = (emoji: EmojiType) => onReact(msg.id, emoji);
 
   return (
     <div
@@ -88,26 +114,33 @@ export default function MessageItem({
           </div>
         )}
 
-        {msg.content && (
-          <div
-            className={styles.text}
-            style={{
-              backgroundColor: isMe ? accentDM : "var(--color-bg-secondary)",
-              display: "inline-block",
-            }}
-          >
-            {msg.content}
-          </div>
+        {isRecalled ? (
+          // Tin đã thu hồi: không render nội dung / file / cảm xúc, chỉ placeholder.
+          <div className={styles.recalled}>Tin nhắn đã được thu hồi</div>
+        ) : (
+          <>
+            {msg.content && (
+              <div
+                className={styles.text}
+                style={{
+                  backgroundColor: isMe ? accentDM : "var(--color-bg-secondary)",
+                  display: "inline-block",
+                }}
+              >
+                {msg.content}
+              </div>
+            )}
+
+            {hasAttachments && <MessageAttachments attachments={msg.attachments} />}
+          </>
         )}
 
-        {hasAttachments && <MessageAttachments attachments={msg.attachments} />}
-
-        {reactions.length > 0 && (
+        {!isRecalled && reactions.length > 0 && (
           <div className={styles.reactionRow}>
             {reactions.map((reaction) => (
               <Tooltip
-                key={reaction.emoji}
-                title={reaction.reactedByMe ? "Bỏ cảm xúc" : "Thả cảm xúc"}
+                key={reaction.unified}
+                title={<ReactionTooltipContent reaction={reaction} />}
                 mouseEnterDelay={0.4}
               >
                 <button
@@ -115,7 +148,13 @@ export default function MessageItem({
                   className={`${styles.reactionChip} ${
                     reaction.reactedByMe ? styles.reactionChipActive : ""
                   }`}
-                  onClick={() => handleReact(reaction.emoji)}
+                  onClick={() =>
+                    handleReact({
+                      unified: reaction.unified,
+                      emoji: reaction.emoji,
+                      shortcode: reaction.shortcode,
+                    })
+                  }
                 >
                   <span className={styles.reactionEmoji}>{reaction.emoji}</span>
                   <span className={styles.reactionCount}>{reaction.count}</span>
@@ -126,7 +165,7 @@ export default function MessageItem({
         )}
       </div>
 
-      {hovered && (
+      {hovered && !isRecalled && (
         <MessageActions
           isMe={isMe}
           content={msg.content}
@@ -135,6 +174,7 @@ export default function MessageItem({
           onReply={() => onReply(msg)}
           onForward={() => onForward(msg)}
           onPin={() => onPin(msg)}
+          onEdit={() => onEdit(msg)}
           onMenuAction={(action) => onMenuAction(msg, action)}
         />
       )}

@@ -17,12 +17,15 @@ import useScrollMessage from "../../../../Hooks/local/useScrollMessage";
 import useScrollAttachments from "../../../../Hooks/local/useScrollAttachments";
 import type { ChannelPinUpdatedPayload } from "../../../../Hooks/events";
 import PinnedMessages from "../../../../components/PinnedMessages/PinnedMessages";
+import type { Message } from "../../../../types/message.type";
 
 export default function DirectChat() {
   const accessToken = useUserStore((app) => app.accessToken);
   const channelId = useChannelStore((app) => app.channelId);
   const userId = useUserStore((app) => app.user?.id);
   const [showInfoPanel, setShowInfoPanel] = useState(true);
+  /** Tin nhắn đang chỉnh sửa - nguồn dữ liệu duy nhất cho Messages + Composer. */
+  const [editingMessage, setEditingMessage] = useState<Message | null>(null);
 
   const { data: dataChannelDM } = useQuery({
     queryKey: ["channelDetail", channelId, accessToken],
@@ -40,8 +43,15 @@ export default function DirectChat() {
   const nickName = nickNames?.filter((nickname) => nickname.userId !== userId)[0]?.nickname;
   const displayName = nickName || infoReceiver?.fullName;
 
-  const { messages, setMessages, fetchConversationDataMore, pagination, scrollToBottom, scrollToMessage } =
-    useScrollMessage();
+  const {
+    messages,
+    setMessages,
+    fetchConversationDataMore,
+    pagination,
+    scrollToBottom,
+    scrollToMessage,
+    isFetchingMessages,
+  } = useScrollMessage();
 
   const {
     attachments,
@@ -61,6 +71,16 @@ export default function DirectChat() {
     onAttachmentsUpdated: (attachments) => {
       setAttachments((prev) => [...attachments, ...prev]);
     },
+    onMessageRecalled: (payload) => {
+      setMessages((prev) => prev.filter((msg) => msg.id !== payload.messageId));
+    },
+    onReactionUpdated: (payload) => {
+      if (payload.actorId === String(userId)) return;
+
+      setMessages((prev) =>
+        prev.map((msg) => (msg.id === payload.messageId ? { ...msg, reactions: payload.reactions } : msg)),
+      );
+    },
     onPinUpdated: (message: ChannelPinUpdatedPayload) => {
       const { messageId, action } = message;
       const next = action === "pinned";
@@ -72,7 +92,40 @@ export default function DirectChat() {
         return prev.map((msg) => (msg.id === messageId ? { ...msg, isPinned: next } : msg));
       });
     },
+    onMessageEdited: (payload) => {
+      // Đóng edit mode nếu tin đang sửa vừa được cập nhật (kể cả từ tab khác).
+      setEditingMessage((current) => (current?.id === payload.messageId ? null : current));
+
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === payload.messageId
+            ? { ...msg, content: payload.content, updatedAt: payload.updatedAt }
+            : msg,
+        ),
+      );
+    },
   });
+
+  const handleSubmitEdit = (content: string) => {
+    if (!editingMessage || !channelId) return;
+
+    const targetId = editingMessage.id;
+
+    // Optimistic: cập nhật ngay trên UI, không chờ API.
+    setMessages((prev) =>
+      prev.map((msg) =>
+        msg.id === targetId ? { ...msg, content, updatedAt: new Date().toISOString() } : msg,
+      ),
+    );
+    setEditingMessage(null);
+
+    channelApi.editMessage(channelId, targetId, content);
+  };
+
+  /** Chuyển cuộc trò chuyện khi đang edit → huỷ edit để không sửa nhầm tin. */
+  useEffect(() => {
+    setEditingMessage(null);
+  }, [channelId]);
 
   const [isSearchingMessage, setIsSearchingMessage] = useState(false);
   const [messageIdSearching, setMessageIdSearching] = useState<string | null>(null);
@@ -139,6 +192,7 @@ export default function DirectChat() {
         <div className={styles.messagesPane}>
           <Messages
             messages={messages}
+            setMessages={setMessages}
             pagination={pagination}
             fetchConversationDataMore={fetchConversationDataMore}
             accentDM={accentDM}
@@ -150,8 +204,15 @@ export default function DirectChat() {
               avatar: infoReceiver?.avatar,
             }}
             highlightMessageId={highlightMessageId}
+            isLoading={isFetchingMessages}
+            onEdit={setEditingMessage}
           >
-            <Composer channelId={channelId as string} />
+            <Composer
+              channelId={channelId as string}
+              editingMessage={editingMessage}
+              onCancelEdit={() => setEditingMessage(null)}
+              onSubmitEdit={handleSubmitEdit}
+            />
           </Messages>
         </div>
 

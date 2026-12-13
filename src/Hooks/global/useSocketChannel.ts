@@ -17,11 +17,13 @@ import type {
   ChannelInviteRevokedPayload,
   ChannelInviteWithdrawnPayload,
   ChannelInvitedPayload,
+  ChannelMemberKickedPayload,
   ChannelRequestCancelledPayload,
   ChannelRequestResolvedPayload,
   ChannelRequestSentPayload,
   ChannelRequestWithdrawnPayload,
 } from "../../types/channel.type";
+import type { ChannelDeletedPayload, ChannelMemberLeftPayload, ChannelMemberRemovedPayload } from "../events";
 import { useChannelStore } from "../../store/channelStore";
 import { ChannelCreationPolicy } from "../../types/workspace.type";
 
@@ -325,8 +327,7 @@ export function useSocketChannel() {
     };
 
     /**
-     * 12. `workspace_updated` — owner workspace cập nhật thông tin workspace
-     *     (tên / mô tả / avatar / chính sách tạo kênh).
+     * 12. `workspace_updated` — owner workspace cập nhật thông tin workspace     *     (tên / mô tả / avatar / chính sách tạo kênh).
      *
      *     Server emit cho từng user ONLINE của workspace qua room `user:{id}` → listener global.
      *     Payload: `{ workspaceId, policy?, avatar?, name?, description? }`.
@@ -394,6 +395,86 @@ export function useSocketChannel() {
       queryClient.invalidateQueries({ queryKey: ["workspaceMembersTree", data.workspaceId] });
     };
 
+    /**
+     * 15. `workspace_created` — owner vừa tạo workspace thành công ở tab/thiết bị khác.
+     *
+     *     Server emit cho chính owner → invalidate danh sách workspace ở sidebar.
+     */
+    const handleWorkspaceCreated = () => {
+      queryClient.invalidateQueries({ queryKey: ["workspaceList", accessToken] });
+    };
+
+    /**
+     * Dọn state chung khi user mất quyền truy cập kênh (bị kick / tự rời / kênh bị đóng).
+     *
+     * - Đang mở đúng kênh đó → reset store để `Workspace.tsx` tự chọn kênh còn lại.
+     * - Invalidate kênh + workspace + unread để sidebar/header cập nhật.
+     *
+     * `resetStore` tách riêng vì `channel_member_removed` chỉ cần refresh member list,
+     * không đụng tới store của người dùng.
+     */
+    const invalidateAfterChannelAccessLost = (
+      channelId: string,
+      workspaceId: string | null,
+      options: { resetStore?: boolean } = {},
+    ) => {
+      if (options.resetStore && channelId === useChannelStore.getState().channelId) {
+        useChannelStore.getState().reset();
+      }
+
+      queryClient.invalidateQueries({ queryKey: ["channelDetail", channelId, accessToken] });
+      queryClient.invalidateQueries({ queryKey: ["workspaceList", accessToken] });
+      queryClient.invalidateQueries({ queryKey: ["unreadChannel", accessToken] });
+      if (workspaceId) {
+        queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId] });
+        queryClient.invalidateQueries({ queryKey: ["workspaceMembersTree", workspaceId] });
+      }
+    };
+
+    /**
+     * 16. `channel_member_kicked` — gửi RIÊNG người bị kick qua room `user:{id}`.
+     *
+     * - Toast báo bị xóa khỏi kênh.
+     * - Nếu đang mở đúng kênh đó → reset store + đọc lại workspace:
+     *   còn kênh khác thì `Workspace.tsx` tự chọn kênh còn lại (nhờ invalidate),
+     *   hết kênh thì rời route vì `WorkspaceMember` cũng đã về LEFT.
+     */
+    const handleChannelMemberKicked = async (data: ChannelMemberKickedPayload) => {
+      notification.error({
+        message: `Bạn đã bị xóa khỏi kênh ${data.channelName ?? "kênh chat"}`,
+        description: `${data.kickedByName} đã xóa bạn khỏi kênh`,
+        placement: "topRight",
+        duration: 4,
+      });
+
+      invalidateAfterChannelAccessLost(data.channelId, data.workspaceId, { resetStore: true });
+      invalidateNotification();
+    };
+
+    /**
+     * 17. `channel_member_removed` — gửi các member CÒN LẠI (payload giống `channel_updated`).
+     * Chỉ cần refresh danh sách thành viên + cây thành viên, không toast.
+     */
+    const handleChannelMemberRemoved = (data: ChannelMemberRemovedPayload) => {
+      invalidateAfterChannelAccessLost(data.id, data.workspaceId);
+    };
+
+    /**
+     * 18. `channel_member_left` — gửi chính người vừa rời kênh (tab / thiết bị khác).
+     * Không toast, chỉ dọn state giống nhánh "bị kick".
+     */
+    const handleChannelMemberLeft = (data: ChannelMemberLeftPayload) => {
+      invalidateAfterChannelAccessLost(data.channelId, data.workspaceId, { resetStore: true });
+    };
+
+    /**
+     * 19. `channel_deleted` — kênh bị OWNER đóng (soft delete).
+     * Đang mở kênh đó → reset store; luôn invalidate workspace list + unread.
+     */
+    const handleChannelDeleted = (data: ChannelDeletedPayload) => {
+      invalidateAfterChannelAccessLost(data.channelId, data.workspaceId, { resetStore: true });
+    };
+
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_INVITED, handleChannelInvited);
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_INVITE_REVOKED, handleChannelInviteRevoked);
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_REQUEST_SENT, handleChannelRequestSent);
@@ -404,12 +485,17 @@ export function useSocketChannel() {
 
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_INVITE_WITHDRAWN, handleChannelInviteWithdrawn);
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_REQUEST_WITHDRAWN, handleChannelRequestWithdrawn);
+    socket.on(SOCKET_LISTEN_EVENT.CHANNEL_MEMBER_KICKED, handleChannelMemberKicked);
+    socket.on(SOCKET_LISTEN_EVENT.CHANNEL_MEMBER_REMOVED, handleChannelMemberRemoved);
+    socket.on(SOCKET_LISTEN_EVENT.CHANNEL_MEMBER_LEFT, handleChannelMemberLeft);
+    socket.on(SOCKET_LISTEN_EVENT.CHANNEL_DELETED, handleChannelDeleted);
 
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_UPDATED, handleChannelUpdated);
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_MEMBER_ROLE_UPDATED, handleChannelMemberRoleUpdated);
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_ROLE_UPDATED, handleChannelRoleUpdated);
     socket.on(SOCKET_LISTEN_EVENT.WORKSPACE_UPDATED, handleWorkspaceUpdated);
     socket.on(SOCKET_LISTEN_EVENT.WORKSPACE_CATEGORIES_UPDATED, handleWorkspaceCategoriesUpdated);
+    socket.on(SOCKET_LISTEN_EVENT.WORKSPACE_CREATED, handleWorkspaceCreated);
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_CREATED, handleChannelCreated);
 
     return () => {
@@ -422,12 +508,17 @@ export function useSocketChannel() {
 
       socket.off(SOCKET_LISTEN_EVENT.CHANNEL_INVITE_WITHDRAWN, handleChannelInviteWithdrawn);
       socket.off(SOCKET_LISTEN_EVENT.CHANNEL_REQUEST_WITHDRAWN, handleChannelRequestWithdrawn);
+      socket.off(SOCKET_LISTEN_EVENT.CHANNEL_MEMBER_KICKED, handleChannelMemberKicked);
+      socket.off(SOCKET_LISTEN_EVENT.CHANNEL_MEMBER_REMOVED, handleChannelMemberRemoved);
+      socket.off(SOCKET_LISTEN_EVENT.CHANNEL_MEMBER_LEFT, handleChannelMemberLeft);
+      socket.off(SOCKET_LISTEN_EVENT.CHANNEL_DELETED, handleChannelDeleted);
 
       socket.off(SOCKET_LISTEN_EVENT.CHANNEL_UPDATED, handleChannelUpdated);
       socket.off(SOCKET_LISTEN_EVENT.CHANNEL_MEMBER_ROLE_UPDATED, handleChannelMemberRoleUpdated);
       socket.off(SOCKET_LISTEN_EVENT.CHANNEL_ROLE_UPDATED, handleChannelRoleUpdated);
       socket.off(SOCKET_LISTEN_EVENT.WORKSPACE_UPDATED, handleWorkspaceUpdated);
       socket.off(SOCKET_LISTEN_EVENT.WORKSPACE_CATEGORIES_UPDATED, handleWorkspaceCategoriesUpdated);
+      socket.off(SOCKET_LISTEN_EVENT.WORKSPACE_CREATED, handleWorkspaceCreated);
       socket.off(SOCKET_LISTEN_EVENT.CHANNEL_CREATED, handleChannelCreated);
     };
   }, [socket, accessToken, currentUserId, notification, queryClient, channelId]);

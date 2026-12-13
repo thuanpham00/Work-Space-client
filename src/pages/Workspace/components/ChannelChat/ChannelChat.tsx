@@ -17,11 +17,15 @@ import Loading from "../../../../components/Loading/Loading";
 import useScrollAttachments from "../../../../Hooks/local/useScrollAttachments";
 import type { ChannelPinUpdatedPayload } from "../../../../Hooks/events";
 import PinnedMessages from "../../../../components/PinnedMessages/PinnedMessages";
+import type { Message } from "../../../../types/message.type";
 
 export default function ChannelChat() {
   const channelId = useChannelStore((app) => app.channelId);
   const accessToken = useUserStore((app) => app.accessToken);
+  const userId = useUserStore((app) => app.user?.id);
   const [showInfoPanel, setShowInfoPanel] = useState(true);
+  /** Tin nhắn đang chỉnh sửa - nguồn dữ liệu duy nhất cho Messages + Composer. */
+  const [editingMessage, setEditingMessage] = useState<Message | null>(null);
 
   const { data: dataChannel } = useQuery({
     queryKey: ["channelDetail", channelId, accessToken],
@@ -44,6 +48,7 @@ export default function ChannelChat() {
     pagination,
     scrollToBottom,
     scrollToMessage,
+    isFetchingMessages,
   } = useScrollMessage();
 
   const {
@@ -64,6 +69,19 @@ export default function ChannelChat() {
     onAttachmentsUpdated: (attachments) => {
       setAttachments((prev) => [...attachments, ...prev]);
     },
+    onMessageRecalled: (payload) => {
+      // Ẩn hẳn tin nhắn khỏi khung chat (không hiện placeholder "đã thu hồi").
+      // Filter theo id nên idempotent với optimistic của chính người thu hồi.
+      setMessages((prev) => prev.filter((msg) => msg.id !== payload.messageId));
+    },
+    onReactionUpdated: (payload) => {
+      // Echo của chính mình đã được optimistic xử lý → bỏ qua.
+      if (payload.actorId === String(userId)) return;
+
+      setMessages((prev) =>
+        prev.map((msg) => (msg.id === payload.messageId ? { ...msg, reactions: payload.reactions } : msg)),
+      );
+    },
     onPinUpdated: (payload: ChannelPinUpdatedPayload) => {
       const { messageId, action } = payload;
       const next = action === "pinned";
@@ -76,17 +94,46 @@ export default function ChannelChat() {
         return prev.map((msg) => (msg.id === messageId ? { ...msg, isPinned: next } : msg));
       });
     },
+    onMessageEdited: (payload) => {
+      // Đóng edit mode nếu tin đang sửa vừa được cập nhật (kể cả từ tab khác).
+      setEditingMessage((current) => (current?.id === payload.messageId ? null : current));
+
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === payload.messageId
+            ? { ...msg, content: payload.content, updatedAt: payload.updatedAt }
+            : msg,
+        ),
+      );
+    },
   });
+
+  const handleSubmitEdit = (content: string) => {
+    if (!editingMessage || !channelId) return;
+
+    const targetId = editingMessage.id;
+
+    // Optimistic: cập nhật ngay trên UI, không chờ API.
+    setMessages((prev) =>
+      prev.map((msg) =>
+        msg.id === targetId ? { ...msg, content, updatedAt: new Date().toISOString() } : msg,
+      ),
+    );
+    setEditingMessage(null);
+
+    channelApi.editMessage(channelId, targetId, content);
+  };
+
+  /** Chuyển kênh khi đang edit → huỷ edit để không sửa nhầm tin của kênh khác. */
+  useEffect(() => {
+    setEditingMessage(null);
+  }, [channelId]);
 
   const [isSearchingMessage, setIsSearchingMessage] = useState(false);
   const [messageIdSearching, setMessageIdSearching] = useState<string | null>(null);
-  /** Id tin nhắn đang được highlight (tự tắt sau 2s trong Messages.tsx). */
   const [highlightMessageId, setHighlightMessageId] = useState<string | null>(null);
 
   const handleJumpToMessage = (messageId: string) => {
-    // kiểm tra messageId có đang trong mảng messages hiện tại ko
-    // nếu ko có fetch tiếp api messages trang kế tiếp // cho tới khi tới messageId tồn tại trong mảng messages
-    // sau đó scroll tới messageId đó
     setMessageIdSearching(messageId);
     const targetMessage = messages.find((msg) => msg.id === messageId);
     if (targetMessage) {
@@ -153,6 +200,7 @@ export default function ChannelChat() {
         <div className={styles.messagesPane}>
           <Messages
             messages={messages}
+            setMessages={setMessages}
             pagination={pagination}
             fetchConversationDataMore={fetchConversationDataMore}
             accentDM={accentChannel as string}
@@ -164,8 +212,15 @@ export default function ChannelChat() {
               isPrivate: dataChannelDetail.isPrivate,
             }}
             highlightMessageId={highlightMessageId}
+            isLoading={isFetchingMessages}
+            onEdit={setEditingMessage}
           >
-            <Composer channelId={channelId} />
+            <Composer
+              channelId={channelId}
+              editingMessage={editingMessage}
+              onCancelEdit={() => setEditingMessage(null)}
+              onSubmitEdit={handleSubmitEdit}
+            />
           </Messages>
         </div>
 

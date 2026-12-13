@@ -1,20 +1,22 @@
 import { useState } from "react";
-import { Dropdown, notification, Popover, Tooltip } from "antd";
+import { App, Dropdown, Popover, Tooltip } from "antd";
 import type { MenuProps } from "antd";
 import { Forward, Laugh, MoreHorizontal, Reply } from "lucide-react";
 import EmojiPicker, { Theme, type EmojiClickData } from "emoji-picker-react";
 import { useBaseStore } from "../../store/baseStore";
 import styles from "./MessageActions.module.scss";
 import { useUserStore } from "../../store/userStore";
+import { toEmojiType, type EmojiType } from "../../types/emoji.type";
 
 interface Props {
   isMe: boolean;
   content: string;
   isPinned: boolean;
-  onReact: (emoji: string) => void;
+  onReact: (emoji: EmojiType) => void;
   onReply: () => void;
   onForward: () => void;
   onPin: () => void;
+  onEdit: () => void;
   onMenuAction: (action: string) => void;
 }
 
@@ -26,17 +28,31 @@ export default function MessageActions({
   onReply,
   onForward,
   onPin,
+  onEdit,
   onMenuAction,
 }: Props) {
   const isDark = useBaseStore((state) => state.isDarkMode);
+
+  const { modal, notification } = App.useApp();
   const [pickerOpen, setPickerOpen] = useState(false);
   const emojis = useUserStore((state) => state.emojis);
+
+  const confirmRecall = () => {
+    modal.confirm({
+      title: "Thu hồi tin nhắn?",
+      content: "Tin nhắn sẽ bị gỡ với tất cả mọi người và không thể khôi phục.",
+      okText: "Thu hồi",
+      cancelText: "Huỷ",
+      okButtonProps: { danger: true },
+      onOk: () => onMenuAction("delete"),
+    });
+  };
 
   const menuItems: MenuProps["items"] = [
     ...(isMe
       ? [
-          { key: "edit", label: "Chỉnh sửa tin nhắn" },
-          { key: "delete", label: "Xóa tin nhắn", danger: true },
+          { key: "edit", label: "Chỉnh sửa tin nhắn", onClick: onEdit },
+          { key: "delete", label: "Xóa tin nhắn", danger: true, onClick: confirmRecall },
         ]
       : []),
     ...(isPinned
@@ -56,7 +72,7 @@ export default function MessageActions({
   ];
 
   const handleEmojiClick = (emojiData: EmojiClickData) => {
-    onReact(emojiData.emoji);
+    onReact(toEmojiType(emojiData));
     setPickerOpen(false);
   };
 
@@ -68,7 +84,7 @@ export default function MessageActions({
             <button
               type="button"
               className={styles.quickEmoji}
-              // onClick={() => onReact(emoji)}
+              onClick={() => onReact(emoji)}
               aria-label={`Thả cảm xúc ${emoji.emoji}`}
             >
               {emoji.emoji}
@@ -122,10 +138,6 @@ export default function MessageActions({
         placement="bottomRight"
         menu={{
           items: menuItems,
-          onClick: ({ key }) => {
-            if (key === "pin" || key === "unpin") return;
-            onMenuAction(String(key));
-          },
         }}
       >
         <button type="button" className={styles.actionButton} aria-label="Thêm">

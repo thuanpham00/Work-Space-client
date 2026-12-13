@@ -324,6 +324,41 @@
   font-weight: 500;
 }
 
+// Row hành động (Nâng cao): trái là title + mô tả, phải là button.
+.actionRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-md;
+}
+
+.actionInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.actionTitle {
+  font-size: $font-body-size;
+  font-weight: 600;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.actionDesc {
+  font-size: $font-label-size;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+// Mô tả trong modal xác nhận (xóa / rời kênh): tách khỏi input phía dưới.
+.confirmDesc {
+  margin: 0 0 $spacing-md;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
 // Responsive
 @media (max-width: 768px) {
   .modalRoot {

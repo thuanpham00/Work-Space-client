@@ -1,0 +1,24 @@
+// Dòng gợi ý dưới input: text phụ bên trái, nút "Tạo nhanh" bên phải.
+.hintRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 2px;
+  font-size: 12px;
+}
+
+// Nút link trong `extra`: bỏ padding mặc định để thẳng hàng với text gợi ý.
+// `type="link"` mặc định lấy `colorLink` (xanh dương) chứ không phải primary,
+// nên set màu tay theo token `colorPrimary` để hợp theme cam.
+.quickFill {
+  flex-shrink: 0;
+  height: auto;
+  padding: 0;
+  font-size: 12px;
+  color: var(--ant-color-primary);
+
+  &:hover {
+    color: var(--ant-color-primary-hover);
+  }
+}

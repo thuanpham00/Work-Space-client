@@ -1,5 +1,4 @@
- tính năng
-1/ kick thành viên / thành viên tự rời kênh
-3/ thả cảm xúc tin nhắn
-4/ gỡ tin nhắn
-5/ làm chức năng tạo workspace
+tính năng
+1/ Quan ly link moi channel
+3/ Chuyển tiếp tin nhắn / trả lời tin nhắn
+4/ đóng workspace

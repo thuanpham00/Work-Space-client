@@ -1,0 +1,130 @@
+@use "../../styles/variables" as *;
+
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+// Tiêu đề nhóm: chữ nhỏ, in hoa, giãn chữ — nhẹ hơn hẳn `Descriptions.title`.
+.sectionTitle {
+  margin: 0;
+  font-size: $font-caption-small-size;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+// Card thay cho các dòng của bảng: nền nhạt, bo góc, icon + nội dung.
+.card {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+  padding: 14px $spacing-md;
+  border: 1px solid var(--color-border);
+  border-radius: $radius-md;
+  background-color: var(--color-bg-secondary);
+}
+
+.cardBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: $font-label-size;
+  font-weight: 600;
+  line-height: $lh-tight;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.description {
+  margin: 0;
+  font-size: $font-caption-size;
+  line-height: $lh-body;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+// Trạng thái rỗng: chữ mờ + in nghiêng thay vì dấu "—".
+.muted {
+  margin: 0;
+  font-size: $font-caption-size;
+  font-style: italic;
+  color: var(--color-text-secondary);
+  opacity: 0.8;
+}
+
+.note {
+  margin: 0;
+  font-size: $font-caption-small-size;
+  color: var(--color-text-secondary);
+}
+
+// Icon kênh trong ô vuông bo góc, dùng màu primary cho đồng bộ với sidebar.
+.channelIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: $radius-sm;
+  background-color: color-mix(in srgb, var(--color-primary) 14%, transparent);
+  color: var(--color-primary);
+}
+
+// Nhóm badge (loại kênh, quyền riêng tư).
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: $radius-full;
+  background-color: color-mix(in srgb, var(--color-text) 8%, transparent);
+  font-size: $font-caption-small-size;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+// Pill quyền tạo kênh ở góc phải card workspace.
+.pill {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: $radius-full;
+  background-color: color-mix(in srgb, var(--color-primary) 14%, transparent);
+  font-size: $font-caption-small-size;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-primary);
+}
+
+// Card rỗng (không tạo kênh mẫu): viền nét đứt để khác card có dữ liệu.
+.emptyCard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px $spacing-md;
+  border: 1px dashed var(--color-border);
+  border-radius: $radius-md;
+}

@@ -15,7 +15,7 @@ import type {
   UpdateChannelMemberRoleResponse,
 } from "../types/channel.type";
 import type { Media } from "../types/media.type";
-import type { Message, PinnedMessage } from "../types/message.type";
+import type { Message, MessageReaction, PinnedMessage } from "../types/message.type";
 import type { QueryBase } from "../types/query.type";
 import type { SuccessResponse } from "../types/utils.type";
 import Http from "../utils/http";
@@ -135,6 +135,43 @@ export const channelApi = {
     );
   },
 
+  /** Kick thành viên khỏi channel (OWNER: ADMIN/MEMBER, ADMIN: MEMBER). */
+  kickMember: (channelId: string, userId: string) => {
+    return Http.delete<
+      SuccessResponse<{
+        channelId: string;
+        channelName: string | null;
+        workspaceId: string | null;
+        userId: string;
+        kickedById: string;
+      }>
+    >(`/channels/${channelId}/members/${userId}`);
+  },
+
+  /** Tự rời khỏi channel (ADMIN/MEMBER; OWNER phải xóa kênh). */
+  leaveChannel: (channelId: string) => {
+    return Http.delete<
+      SuccessResponse<{
+        channelId: string;
+        channelName: string | null;
+        workspaceId: string | null;
+        userId: string;
+      }>
+    >(`/channels/${channelId}/members/me`);
+  },
+
+  /** Đóng kênh (soft delete) - chỉ channel OWNER. */
+  closeChannel: (channelId: string) => {
+    return Http.delete<
+      SuccessResponse<{
+        channelId: string;
+        channelName: string | null;
+        workspaceId: string | null;
+        deletedById: string;
+      }>
+    >(`/channels/${channelId}`);
+  },
+
   getLinkInviteChannel: (channelId: string) => {
     return Http.get<SuccessResponse<{ url: string; expiresAt: string | null }>>(
       `/channels/${channelId}/link`,
@@ -155,5 +192,36 @@ export const channelApi = {
   /** Bỏ ghim 1 tin nhắn khỏi channel (ai cũng bỏ ghim được) */
   unpinMessage: (channelId: string, messageId: string) => {
     return Http.delete<SuccessResponse<{ messageId: string }>>(`/channels/${channelId}/pins/${messageId}`);
+  },
+
+  /** Thu hồi tin nhắn của chính mình (soft delete ở server). */
+  recallMessage: (channelId: string, messageId: string) => {
+    return Http.delete<SuccessResponse<{ messageId: string }>>(
+      `/channels/${channelId}/messages/${messageId}`,
+    );
+  },
+
+  /** Chỉnh sửa tin nhắn của chính mình. */
+  editMessage: (channelId: string, messageId: string, content: string) => {
+    return Http.patch<SuccessResponse<{ messageId: string; content: string; updatedAt: string }>>(
+      `/channels/${channelId}/messages/${messageId}`,
+      { content },
+    );
+  },
+
+  /** Thả cảm xúc lên 1 tin nhắn. `unified` là canonical key (vd "1f44d"). */
+  addReaction: (channelId: string, messageId: string, unified: string, shortcode?: string) => {
+    return Http.post<SuccessResponse<{ messageId: string; reactions: MessageReaction[] }>>(
+      `/channels/${channelId}/messages/${messageId}/reactions`,
+      { unified, shortcode },
+    );
+  },
+
+  /** Gỡ cảm xúc của chính mình khỏi 1 tin nhắn. */
+  removeReaction: (channelId: string, messageId: string, unified: string) => {
+    return Http.delete<SuccessResponse<{ messageId: string; reactions: MessageReaction[] }>>(
+      `/channels/${channelId}/messages/${messageId}/reactions`,
+      { params: { unified } },
+    );
   },
 };

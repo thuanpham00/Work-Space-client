@@ -1,16 +1,17 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { path } from "../../utils/path";
 import { useLocation, useNavigate } from "react-router-dom";
 import { parseWorkspaceIdFromPath } from "../../utils/workspaceKey.util";
 import type { WorkspaceType } from "../../types/workspace.type";
 import { useUnreadStore } from "../../store/unreadStore";
 import { Avatar, Badge, Menu, Tooltip } from "antd";
-import { SearchIcon, Users } from "lucide-react";
+import { Plus, SearchIcon, Users } from "lucide-react";
 import { workspaceAPI } from "../../apis/workspace.api";
 import { useQuery } from "react-query";
 import { useUserStore } from "../../store/userStore";
 import styles from "./ListMenu.module.scss";
+import { CreateWorkspaceModal } from "../../components/CreateWorkspaceModal/CreateWorkspaceModal";
 
 export default function ListMenu() {
   const { pathname } = useLocation();
@@ -19,6 +20,7 @@ export default function ListMenu() {
   const countUnreadChannelDM = useUnreadStore((state) => state.countUnreadChannelDM);
   const countUnreadWorkspace = useUnreadStore((state) => state.countUnreadWorkspace);
   const token = useUserStore((state) => state.accessToken);
+  const createWorkspaceRef = useRef<CreateWorkspaceModal>(null);
 
   const { data: dataWorkspace } = useQuery({
     queryKey: ["workspaceList", token],
@@ -92,12 +94,25 @@ export default function ListMenu() {
           </Tooltip>
         ),
       })),
+      {
+        key: "createWorkspace",
+        icon: (
+          <Tooltip title="Tạo workspace" placement="right">
+            <Avatar icon={<Plus />} />
+          </Tooltip>
+        ),
+      },
     ];
-  }, [countUnreadChannelDM, countUnreadWorkspace, listWorkspaces, navigate]);
+  }, [countUnreadChannelDM, countUnreadWorkspace, listWorkspaces]);
 
   const handleClickWorkspace = (key: string) => {
     if (key === "friends" || key === "search") {
       navigate(key === "friends" ? path.friends : path.search);
+      return;
+    }
+
+    if (key === "createWorkspace") {
+      createWorkspaceRef.current?.handleCreate();
       return;
     }
 
@@ -106,15 +121,23 @@ export default function ListMenu() {
   };
 
   return (
-    <Menu
-      theme="dark"
-      mode="inline"
-      selectedKeys={selectedKeys}
-      onClick={({ key }) => {
-        handleClickWorkspace(key);
-      }}
-      className={styles.menu}
-      items={menu}
-    />
+    <div>
+      <Menu
+        theme="dark"
+        mode="inline"
+        selectedKeys={selectedKeys}
+        onClick={({ key }) => {
+          handleClickWorkspace(key);
+        }}
+        className={styles.menu}
+        items={menu}
+      />
+
+      <CreateWorkspaceModal
+        ref={createWorkspaceRef}
+        onClose={() => {}}
+        onSubmitOk={(workspaceId) => navigate(`/workspaces/${workspaceId}`)}
+      />
+    </div>
   );
 }

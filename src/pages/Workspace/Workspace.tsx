@@ -66,6 +66,7 @@ export default function WorkspacePage() {
       chooseChannelWorkspace("", "", "", workSpaceRole, ChannelMemberRole.MEMBER, false);
       return;
     }
+    if (!dataWorkspaceDetail || dataWorkspaceDetail.id !== id) return;
     const { workSpaceId, channelId } = useChannelStore.getState();
     if (workSpaceId === id && channelId) return;
 

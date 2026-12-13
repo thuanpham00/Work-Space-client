@@ -22,7 +22,7 @@ export default function useScrollMessage() {
     totalPages: 0,
   });
 
-  const { data: dataMessage } = useQuery({
+  const { data: dataMessage, isFetching: isFetchingMessages } = useQuery({
     queryKey: ["messageChannel", channelId, query, token],
     queryFn: () => channelApi.getMessagesChannel(channelId as string, query),
     enabled: Boolean(channelId) && Boolean(token),
@@ -82,5 +82,13 @@ export default function useScrollMessage() {
     return true;
   };
 
-  return { messages, setMessages, pagination, fetchConversationDataMore, scrollToBottom, scrollToMessage };
+  return {
+    messages,
+    setMessages,
+    pagination,
+    fetchConversationDataMore,
+    scrollToBottom,
+    scrollToMessage,
+    isFetchingMessages,
+  };
 }

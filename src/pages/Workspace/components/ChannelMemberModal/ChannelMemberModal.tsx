@@ -141,7 +141,7 @@ const InviteLinkSection = ({ link, expiresAt }: { link: string; expiresAt: strin
       <div className={styles.inviteLinkHint}>
         {expiresAt === null
           ? "Link mời không hết hạn"
-          : `Link mời sẽ hết hạn sau ${expiresAt} ngày. Bạn có thể tạo link mới bất cứ lúc nào.`}
+          : `Link mời sẽ hết hạn vào ${new Date(expiresAt).toLocaleDateString("vi-VN")}. Bạn có thể tạo link mới bất cứ lúc nào.`}
       </div>
     </div>
   );
