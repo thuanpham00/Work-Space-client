@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import { Button } from "antd";
-import { Hash, MessageSquare, UserPlus, X } from "lucide-react";
+import { Hash, Link2Off, MessageSquare, UserPlus, X } from "lucide-react";
 import { channelInviteApi } from "../../apis/channelInvite.api";
 import AvatarFallback from "../../components/AvatarFallback/AvatarFallback";
 import styles from "./InvitePage.module.scss";
@@ -9,6 +9,8 @@ import { channelApi } from "../../apis/channel.api";
 import Loading from "../../components/Loading/Loading";
 import { WorkspaceMemberStatus } from "../../types/workspace.type";
 import { useChannelStore } from "../../store/channelStore";
+import { isError404 } from "../../utils/error";
+import { path } from "../../utils/path";
 
 export default function InvitePage() {
   const { token } = useParams<{ token: string }>();
@@ -19,11 +21,16 @@ export default function InvitePage() {
     data: dataInvite,
     refetch,
     isFetching,
+    isError,
+    error,
   } = useQuery({
     queryKey: ["invite", token],
     queryFn: () => channelInviteApi.getInvite(token ?? ""),
     enabled: !!token,
   });
+
+  // 404 = link không tồn tại / đã hết hạn / đã bị thu hồi (server trả cùng message).
+  const isInviteNotFound = isError && isError404(error);
 
   const dataChannel = dataInvite?.data.data.channel;
   const channelName = dataChannel?.name ?? "Kênh";
@@ -86,7 +93,34 @@ export default function InvitePage() {
     }
   };
 
-  if (isFetching) return <Loading tip="Đang tải..." size="default" />;
+  // Chỉ hiện Loading toàn trang ở lần tải ĐẦU (chưa có data, chưa có lỗi).
+  // Refetch do socket invalidate (`isFetching`) phải giữ nguyên UI cũ → tránh nháy màn hình
+  // che mất trạng thái 404.
+  if (isFetching && !dataInvite && !isError) return <Loading tip="Đang tải..." size="default" />;
+
+  if (isInviteNotFound) {
+    return (
+      <div className={styles.invitePage}>
+        <div className={styles.inviteCard}>
+          <div className={styles.inviteHeader}>
+            <div className={styles.inviteErrorIcon}>
+              <Link2Off size={32} />
+            </div>
+            <h1 className={styles.inviteTitle}>Link mời không hợp lệ</h1>
+          </div>
+
+          <p className={styles.inviteDescription}>
+            Link mời này đã hết hạn, đã bị thu hồi hoặc không chính xác. Hãy liên hệ quản trị viên kênh để
+            nhận link mới.
+          </p>
+
+          <Button type="primary" className={styles.inviteJoinBtn} onClick={() => navigate(path.friends)}>
+            Về trang bạn bè
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   const handleOpenChannel = () => {
     if (!dataChannel) return;

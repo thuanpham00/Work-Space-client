@@ -172,6 +172,42 @@
   border-top: 1px solid var(--color-bg-secondary);
 }
 
+// === Đóng workspace (owner-only, tab "Nâng cao") ===
+// Style đồng bộ với ChannelSettingsModal (actionRow/actionInfo/actionTitle/actionDesc).
+.actionRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-md;
+}
+
+.actionInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.actionTitle {
+  font-size: $font-body-size;
+  font-weight: 600;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.actionDesc {
+  font-size: $font-label-size;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+// Mô tả trong modal xác nhận đóng workspace: tách khỏi input phía dưới.
+.confirmDesc {
+  margin: 0 0 $spacing-md;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
 // ============ CÂY THÀNH VIÊN THEO KÊNH ============
 
 .membersPanel {

@@ -62,6 +62,8 @@ export default function WorkspacePage() {
   const workSpaceRole = dataWorkspaceDetail?.role ?? WorkspaceMemberRole.MEMBER;
 
   useEffect(() => {
+    if (accessState === "loading") return;
+
     if (accessState !== "ready" || !id) {
       chooseChannelWorkspace("", "", "", workSpaceRole, ChannelMemberRole.MEMBER, false);
       return;

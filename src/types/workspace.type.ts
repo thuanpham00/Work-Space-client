@@ -10,6 +10,7 @@ export type WorkspaceType = {
   channelCreationPolicy: ChannelCreationPolicy;
   createdAt: string;
   updatedAt: string;
+  deletedAt?: string | null;
   categories: CategoryWorkspace[];
   countUnread?: number;
   owner: UserType;

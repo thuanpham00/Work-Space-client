@@ -27,8 +27,8 @@ interface Props {
   children?: React.ReactNode;
   highlightMessageId?: string | null;
   isLoading: boolean;
-  /** Người dùng chọn "Chỉnh sửa" ở menu tin nhắn → đẩy tin lên trang chat. */
   onEdit?: (msg: Message) => void;
+  onReply?: (msg: Message) => void;
 }
 
 const MESSAGES_SCROLLABLE_ID = "messagesScrollableDiv";
@@ -49,6 +49,7 @@ const Messages = forwardRef<HTMLDivElement, Props>(
       highlightMessageId = null,
       isLoading,
       onEdit,
+      onReply,
     },
     _,
   ) => {
@@ -93,8 +94,8 @@ const Messages = forwardRef<HTMLDivElement, Props>(
       mutationFn: ({ targetChannelId, messageId }) => channelApi.recallMessage(targetChannelId, messageId),
     });
 
-    const handleReply = (_msg: Message) => {
-      // TODO: nối vào composer (setReplyTarget).
+    const handleReply = (msg: Message) => {
+      onReply?.(msg);
     };
 
     const handleForward = (_msg: Message) => {

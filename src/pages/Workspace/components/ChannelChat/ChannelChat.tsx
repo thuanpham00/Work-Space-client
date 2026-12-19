@@ -24,8 +24,8 @@ export default function ChannelChat() {
   const accessToken = useUserStore((app) => app.accessToken);
   const userId = useUserStore((app) => app.user?.id);
   const [showInfoPanel, setShowInfoPanel] = useState(true);
-  /** Tin nhắn đang chỉnh sửa - nguồn dữ liệu duy nhất cho Messages + Composer. */
   const [editingMessage, setEditingMessage] = useState<Message | null>(null);
+  const [replyTarget, setReplyTarget] = useState<Message | null>(null);
 
   const { data: dataChannel } = useQuery({
     queryKey: ["channelDetail", channelId, accessToken],
@@ -72,7 +72,18 @@ export default function ChannelChat() {
     onMessageRecalled: (payload) => {
       // Ẩn hẳn tin nhắn khỏi khung chat (không hiện placeholder "đã thu hồi").
       // Filter theo id nên idempotent với optimistic của chính người thu hồi.
-      setMessages((prev) => prev.filter((msg) => msg.id !== payload.messageId));
+      setMessages((prev) =>
+        prev
+          .filter((msg) => msg.id !== payload.messageId)
+          // Tin reply trỏ tới tin vừa thu hồi → preview đổi sang "Tin nhắn gốc đã bị xóa".
+          .map((msg) =>
+            msg.replyTo?.id === payload.messageId
+              ? { ...msg, replyTo: { ...msg.replyTo, content: null, deletedAt: new Date().toISOString() } }
+              : msg,
+          ),
+      );
+      // Đang soạn reply cho tin vừa thu hồi → huỷ reply.
+      setReplyTarget((current) => (current?.id === payload.messageId ? null : current));
     },
     onReactionUpdated: (payload) => {
       // Echo của chính mình đã được optimistic xử lý → bỏ qua.
@@ -127,6 +138,7 @@ export default function ChannelChat() {
   /** Chuyển kênh khi đang edit → huỷ edit để không sửa nhầm tin của kênh khác. */
   useEffect(() => {
     setEditingMessage(null);
+    setReplyTarget(null);
   }, [channelId]);
 
   const [isSearchingMessage, setIsSearchingMessage] = useState(false);
@@ -213,13 +225,22 @@ export default function ChannelChat() {
             }}
             highlightMessageId={highlightMessageId}
             isLoading={isFetchingMessages}
-            onEdit={setEditingMessage}
+            onEdit={(msg) => {
+              setEditingMessage(msg);
+              setReplyTarget(null);
+            }}
+            onReply={(msg) => {
+              setReplyTarget(msg);
+              setEditingMessage(null);
+            }}
           >
             <Composer
               channelId={channelId}
               editingMessage={editingMessage}
               onCancelEdit={() => setEditingMessage(null)}
               onSubmitEdit={handleSubmitEdit}
+              replyTo={replyTarget}
+              onCancelReply={() => setReplyTarget(null)}
             />
           </Messages>
         </div>

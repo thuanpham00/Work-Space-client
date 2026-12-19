@@ -28,6 +28,53 @@
   color: var(--color-text-secondary);
 }
 
+// Thanh "đang trả lời" nằm phía trên input (cùng pattern với editingBar).
+.replyBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-sm;
+
+  padding: $spacing-xs $spacing-md;
+  margin-bottom: $spacing-xs;
+
+  border-left: 3px solid var(--color-text-secondary);
+  border-radius: $radius-sm;
+  background-color: var(--color-bg-secondary);
+}
+
+.replyInfo {
+  display: flex;
+  align-items: baseline;
+  gap: $spacing-sm;
+  min-width: 0;
+}
+
+.replyLabel {
+  flex-shrink: 0;
+  font-size: $font-caption-small-size;
+  line-height: $lh-body;
+  color: var(--color-text-secondary);
+}
+
+.replyAuthor {
+  flex-shrink: 0;
+  font-size: $font-caption-size;
+  line-height: $lh-body;
+  font-weight: $weight-label;
+  color: var(--color-text);
+}
+
+.replySnippet {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: $font-caption-small-size;
+  line-height: $lh-body;
+  color: var(--color-text-secondary);
+}
+
 .editingCancel {
   display: flex;
   align-items: center;

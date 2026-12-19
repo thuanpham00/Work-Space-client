@@ -219,6 +219,13 @@
   @include custom-scrollbar;
 }
 
+// Empty state khi không có quyền: không cần chiều cao cố định nên không có scroll.
+.wmEmptyList {
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+}
+
 .wmMemberItem {
   display: flex;
   align-items: center;
@@ -559,6 +566,52 @@
   font-size: $font-caption-size;
   color: var(--color-text-secondary);
   line-height: 1.5;
+}
+
+// Hint + lối tắt "Cài đặt" nằm cùng 1 dòng.
+.inviteLinkHintRow {
+  display: flex;
+  align-items: baseline;
+  gap: $spacing-sm;
+  flex-wrap: wrap;
+
+  .inviteLinkHint {
+    margin-top: 0;
+  }
+}
+
+// Trạng thái 404 (link hết hạn / bị thu hồi): hint + nút Cài đặt cùng dòng.
+.inviteLinkExpiredRow {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  flex-wrap: wrap;
+}
+
+.inviteLinkExpired {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: $font-caption-size;
+  color: var(--color-danger);
+  line-height: 1.5;
+}
+
+// Lối tắt mở ChannelSettingsModal (tab "Link mời") từ section link mời.
+.inviteLinkSettings {  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: $font-caption-size;
+  color: var(--color-primary);
+  text-decoration: underline;
+  white-space: nowrap;
+
+  @media (hover: hover) {
+    &:hover {
+      opacity: 0.8;
+    }
+  }
 }
 
 /* ---------- Dropdown ---------- */

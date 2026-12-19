@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "react-query";
 import AvatarFallback from "../AvatarFallback/AvatarFallback";
 import { ChannelMemberRole, type ChannelMember } from "../../types/channel.type";
 import { useChannelStore } from "../../store/channelStore";
+import { useChannelPermissions } from "../../Hooks/useChannelPermissions";
 import { channelApi } from "../../apis/channel.api";
 import styles from "./MemberListChannel.module.scss";
 import { useUserStore } from "../../store/userStore";
@@ -19,19 +20,15 @@ export default function MemberItemChannel({ member, showMenu = true }: MemberIte
   const queryClient = useQueryClient();
 
   const [menuOpen, setMenuOpen] = useState(false);
-  // Role của người đang xem: OWNER được phân quyền/xóa mọi ADMIN/MEMBER,
-  // ADMIN chỉ được xóa MEMBER.
-  const viewerRole = useChannelStore((state) => state.channelRole);
   const channelId = useChannelStore((state) => state.channelId);
   const userId = useUserStore((state) => state.user?.id);
-  const isChannelOwner = viewerRole === ChannelMemberRole.OWNER;
-  const isChannelAdmin = viewerRole === ChannelMemberRole.ADMIN;
+  
+  // Quyền tính chung với các modal (useChannelPermissions) để không lệch nhau:
+  // OWNER gán/gỡ ADMIN + kick ADMIN/MEMBER, ADMIN chỉ kick MEMBER, không ai kick OWNER.
+  const { canManageMemberRole, canKickMember } = useChannelPermissions();
   const isSelf = userId === member.userId;
-  const canManageMember = isChannelOwner && member.role !== ChannelMemberRole.OWNER;
-  const canKick =
-    !isSelf &&
-    member.role !== ChannelMemberRole.OWNER &&
-    (isChannelOwner || (isChannelAdmin && member.role === ChannelMemberRole.MEMBER));
+  const canManageMember = canManageMemberRole(member.role);
+  const canKick = !isSelf && canKickMember(member.role);
 
   const updateRoleMutation = useMutation({
     mutationFn: ({ userId, role }: { userId: string; role: ChannelMemberRole }) =>

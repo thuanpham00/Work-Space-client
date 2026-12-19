@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Tooltip } from "antd";
-import { Pin } from "lucide-react";
+import { Pin, Reply } from "lucide-react";
 import styles from "./MessageItem.module.scss";
 import { formatMessageTimeShort } from "../../utils/utils";
 import type { Message, MessageReaction } from "../../types/message.type";
@@ -30,9 +30,7 @@ function ReactionTooltipContent({ reaction }: { reaction: MessageReaction }) {
         <div key={`${name}-${index}`}>{name}</div>
       ))}
       {rest > 0 && <div>+{rest} người khác</div>}
-      <div style={{ opacity: 0.7 }}>
-        {reaction.reactedByMe ? "Bấm để bỏ cảm xúc" : "Bấm để thả cảm xúc"}
-      </div>
+      <div style={{ opacity: 0.7 }}>{reaction.reactedByMe ? "Bấm để bỏ cảm xúc" : "Bấm để thả cảm xúc"}</div>
     </div>
   );
 }
@@ -69,6 +67,7 @@ export default function MessageItem({
   onMenuAction,
 }: Props) {
   const [hovered, setHovered] = useState(false);
+  const myId = useUserStore((state) => state.user?.id);
 
   const nickname = msg.sender?.nickname?.trim();
   const displayName =
@@ -76,6 +75,21 @@ export default function MessageItem({
 
   const isRecalled = Boolean(msg.deletedAt);
   const hasAttachments = Boolean(msg.attachments?.length);
+
+  // Tin gốc của reply: nếu chính mình gửi thì hiện "Bạn" cho đồng bộ với tên người gửi ở đầu tin.
+  const replyPreviewAuthor = msg.replyTo
+    ? msg.replyTo.senderId === myId
+      ? "Bạn"
+      : msg.replyTo.sender.fullName?.trim() ||
+        msg.replyTo.sender.username?.trim() ||
+        "Người dùng"
+    : null;
+
+  const replyPreviewText =
+    msg.replyTo && !msg.replyTo.deletedAt && msg.replyTo.content
+      ? msg.replyTo.content.trim() || "[Tệp đính kèm]"
+      : "Tin nhắn gốc đã bị xóa";
+  const hasReplyPreview = !isRecalled && Boolean(msg.replyTo || msg.replyToId);
 
   const handleReact = (emoji: EmojiType) => onReact(msg.id, emoji);
 
@@ -115,10 +129,24 @@ export default function MessageItem({
         )}
 
         {isRecalled ? (
-          // Tin đã thu hồi: không render nội dung / file / cảm xúc, chỉ placeholder.
           <div className={styles.recalled}>Tin nhắn đã được thu hồi</div>
         ) : (
           <>
+            {hasReplyPreview && (
+              <div
+                className={`${styles.replyPreview} ${
+                  replyPreviewText === "Tin nhắn gốc đã bị xóa" ? styles.replyPreviewDeleted : ""
+                }`}
+                title={replyPreviewAuthor ? `${replyPreviewAuthor}: ${replyPreviewText}` : replyPreviewText}
+              >
+                <Reply size={12} className={styles.replyPreviewIcon} />
+                {replyPreviewAuthor && (
+                  <span className={styles.replyPreviewAuthor}>{replyPreviewAuthor}</span>
+                )}
+                <span className={styles.replyPreviewText}>{replyPreviewText}</span>
+              </div>
+            )}
+
             {msg.content && (
               <div
                 className={styles.text}

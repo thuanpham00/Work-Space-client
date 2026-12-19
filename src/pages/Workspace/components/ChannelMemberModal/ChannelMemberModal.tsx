@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 /* eslint-disable react-hooks/set-state-in-effect */
-import { forwardRef, useEffect, useImperativeHandle, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { App, Button, Empty, Input, Modal, Spin, Tabs } from "antd";
 import { Check, Clock, Copy, Link as LinkIcon, Search, UserPlus, UserRoundPlus, X } from "lucide-react";
 import styles from "./ChannelMemberModal.module.scss";
@@ -8,7 +8,8 @@ import type { Pagination, QueryBase } from "../../../../types/query.type";
 import AvatarFallback from "../../../../components/AvatarFallback/AvatarFallback";
 import { useDebounce } from "../../../../Hooks/useDebounce";
 import { useChannelStore } from "../../../../store/channelStore";
-import { ChannelMemberRole, type ChannelRequestItem } from "../../../../types/channel.type";
+import { useChannelPermissions } from "../../../../Hooks/useChannelPermissions";
+import type { ChannelRequestItem } from "../../../../types/channel.type";
 import { channelApi } from "../../../../apis/channel.api";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import type { UserBasic } from "../../../../types/user.type";
@@ -16,6 +17,10 @@ import { LIMIT, PAGE } from "../../../../constants/config";
 import Loading from "../../../../components/Loading/Loading";
 import { WorkspaceMemberStatus } from "../../../../types/workspace.type";
 import { WorkspaceStatusPill } from "../../../../components/WorkspaceStatusPill/WorkspaceStatusPill";
+import { isError404 } from "../../../../utils/error";
+import ChannelSettingsModal, {
+  type ChannelSettingsModalRef,
+} from "../ChannelSettingsModal/ChannelSettingsModal";
 
 export interface WorkspaceMemberModalRef {
   handleOpen: () => void;
@@ -106,9 +111,23 @@ const MemberItem = ({
   );
 };
 
-const InviteLinkSection = ({ link, expiresAt }: { link: string; expiresAt: string | null }) => {
+const InviteLinkSection = ({
+  link,
+  expiresAt,
+  isNotFound = false,
+  isError = false,
+  onOpenSettings,
+}: {
+  link: string;
+  expiresAt: string | null;
+  isNotFound?: boolean;
+  isError?: boolean;
+  onOpenSettings?: () => void;
+}) => {
   const { notification } = App.useApp();
   const handleCopyInviteLink = async () => {
+    // Không có link (lỗi/hết hạn) → không copy chuỗi rỗng.
+    if (!link) return;
     try {
       await navigator.clipboard.writeText(link);
       notification.success({
@@ -127,25 +146,78 @@ const InviteLinkSection = ({ link, expiresAt }: { link: string; expiresAt: strin
         <LinkIcon size={16} />
         <span>Link mời</span>
       </div>
-      <div className={styles.inviteLinkRow}>
-        <Input value={link} readOnly className={styles.inviteLinkInput} />
-        <button
-          type="button"
-          className={styles.inviteLinkCopy}
-          onClick={handleCopyInviteLink}
-          aria-label="Sao chép link"
-        >
-          <Copy size={16} />
-        </button>
-      </div>
-      <div className={styles.inviteLinkHint}>
-        {expiresAt === null
-          ? "Link mời không hết hạn"
-          : `Link mời sẽ hết hạn vào ${new Date(expiresAt).toLocaleDateString("vi-VN")}. Bạn có thể tạo link mới bất cứ lúc nào.`}
-      </div>
+
+      {isError && !isNotFound ? (
+        // Lỗi khác 404 (403/500...): không có dữ liệu link → không hiện input/copy rỗng.
+        <div className={styles.inviteLinkExpiredRow}>
+          <span className={styles.inviteLinkExpired}>Không thể tải link mời.</span>
+          {onOpenSettings && (
+            <button type="button" className={styles.inviteLinkSettings} onClick={onOpenSettings}>
+              Cài đặt
+            </button>
+          )}
+        </div>
+      ) : isNotFound ? (
+        // 404: không còn link ACTIVE → không hiện input/copy, chỉ báo hết hạn + lối tắt Cài đặt.
+        <div className={styles.inviteLinkExpiredRow}>
+          <span className={styles.inviteLinkExpired}>
+            <Clock size={14} />
+            Link mời đã hết hạn.
+          </span>
+          {onOpenSettings && (
+            <button type="button" className={styles.inviteLinkSettings} onClick={onOpenSettings}>
+              Cài đặt
+            </button>
+          )}
+        </div>
+      ) : (
+        <>
+          <div className={styles.inviteLinkRow}>
+            <Input value={link} readOnly className={styles.inviteLinkInput} />
+            <button
+              type="button"
+              className={styles.inviteLinkCopy}
+              onClick={handleCopyInviteLink}
+              aria-label="Sao chép link"
+            >
+              <Copy size={16} />
+            </button>
+          </div>
+          <div className={styles.inviteLinkHintRow}>
+            <span className={styles.inviteLinkHint}>
+              {expiresAt === null
+                ? "Link mời không hết hạn"
+                : `Link mời sẽ hết hạn vào ${new Date(expiresAt).toLocaleString("vi-VN", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    day: "2-digit",
+                    month: "2-digit",
+                    year: "numeric",
+                  })}. Bạn có thể tạo link mới bất cứ lúc nào.`}
+            </span>
+            {onOpenSettings && (
+              <button type="button" className={styles.inviteLinkSettings} onClick={onOpenSettings}>
+                Cài đặt
+              </button>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 };
+
+const InviteLinkPrivateNotice = () => (
+  <div className={styles.inviteLinkWrap}>
+    <div className={styles.inviteLinkLabel}>
+      <LinkIcon size={16} />
+      <span>Link mời</span>
+    </div>
+    <span className={styles.inviteLinkHint}>
+      Kênh riêng tư không hỗ trợ link mời. Hãy mời bạn bè trực tiếp ở trên.
+    </span>
+  </div>
+);
 
 const InviteRequestItem = ({ request }: { request: ChannelRequestItem }) => {
   const displayName = request.fullName || request.username || "Người dùng";
@@ -235,18 +307,14 @@ const JoinRequestItem = ({
 };
 
 const ChannelMemberModal = forwardRef<WorkspaceMemberModalRef>((_, ref) => {
-  const channelRole = useChannelStore((app) => app.channelRole);
   const channelId = useChannelStore((app) => app.channelId);
   const channelName = useChannelStore((app) => app.channelName);
-  const isPrivate = useChannelStore((app) => app.isPrivate);
-  const isAdminChannelOrOwner =
-    channelRole === ChannelMemberRole.ADMIN || channelRole === ChannelMemberRole.OWNER;
+  const channelSettingsModalRef = useRef<ChannelSettingsModalRef>(null);
 
-  // Quyền theo nghiệp vụ:
-  // - Mời bạn bè (cấp quyền truy cập): Admin mọi kênh, Member chỉ kênh public
-  // - Lời duyệt (duyệt/từ chối): chỉ Admin ở mọi kênh
-  const canInvite = isAdminChannelOrOwner || !isPrivate;
-  const canApprove = isAdminChannelOrOwner;
+  // Quyền tính chung 1 chỗ với ChannelSettingsModal để 2 modal không lệch nhau:
+  // - Mời bạn bè / link mời: Admin mọi kênh, Member chỉ kênh public
+  // - Lời duyệt (duyệt/từ chối): chỉ Admin/Owner ở mọi kênh
+  const { isPrivate, canInvite, canApprove, canViewLink } = useChannelPermissions();
   const hasAnyTab = canInvite || canApprove;
 
   const [open, setOpen] = useState(false);
@@ -317,16 +385,26 @@ const ChannelMemberModal = forwardRef<WorkspaceMemberModalRef>((_, ref) => {
     refetchFriendInvite();
   };
 
-  const { data: dataLinkInvite } = useQuery({
+  const { data: dataLinkInvite, isError: isLinkInviteError, error: linkInviteError } = useQuery({
     queryKey: ["linkInviteChannel", channelId],
     queryFn: () => channelApi.getLinkInviteChannel(channelId),
-    enabled: Boolean(channelId) && open && canInvite,
+    // Kênh riêng tư không dùng được link mời.
+    // MEMBER kênh public được xem link (không tạo/thu hồi) → vẫn gọi GET.
+    enabled: Boolean(channelId) && open && canViewLink && !isPrivate,
     keepPreviousData: true,
     staleTime: 1000 * 60 * 5,
+    // 404 = chưa có link ACTIVE → không retry, không toast (api đã silentOnError).
+    retry: false,
   });
+
+  // Link hết hạn / bị thu hồi khi GET trả 404 "Không tìm thấy link mời".
+  const isLinkNotFound = isLinkInviteError && isError404(linkInviteError);
 
   const linkInvite = dataLinkInvite?.data.data.url ?? "";
   const expiresAt = dataLinkInvite?.data.data.expiresAt ?? null;
+  // Server trả 200 + isExpired cho link ACTIVE đã quá hạn → coi như không còn dùng được,
+  // hiện cùng UI với 404 (không cho copy link chết).
+  const isLinkExpired = Boolean(dataLinkInvite?.data.data.isExpired);
 
   useEffect(() => {
     if (!dataFriendInvite) return;
@@ -402,7 +480,7 @@ const ChannelMemberModal = forwardRef<WorkspaceMemberModalRef>((_, ref) => {
 
         <div className={styles.wmBody}>
           {!hasAnyTab ? (
-            <div className={styles.wmMemberList}>
+            <div className={styles.wmEmptyList}>
               <Empty
                 description={
                   <span>
@@ -457,7 +535,17 @@ const ChannelMemberModal = forwardRef<WorkspaceMemberModalRef>((_, ref) => {
                         </div>
                       )}
 
-                      <InviteLinkSection link={linkInvite} expiresAt={expiresAt} />
+                      {isPrivate ? (
+                        <InviteLinkPrivateNotice />
+                      ) : (
+                        <InviteLinkSection
+                          link={linkInvite}
+                          expiresAt={expiresAt}
+                          isNotFound={isLinkNotFound || isLinkExpired}
+                          isError={isLinkInviteError}
+                          onOpenSettings={() => channelSettingsModalRef.current?.handleOpen("invite-link")}
+                        />
+                      )}
                     </>
                   ) : (
                     <>
@@ -466,7 +554,17 @@ const ChannelMemberModal = forwardRef<WorkspaceMemberModalRef>((_, ref) => {
                         image={Empty.PRESENTED_IMAGE_SIMPLE}
                         className={styles.wmEmpty}
                       />
-                      <InviteLinkSection link={linkInvite} expiresAt={expiresAt} />
+                      {isPrivate ? (
+                        <InviteLinkPrivateNotice />
+                      ) : (
+                        <InviteLinkSection
+                          link={linkInvite}
+                          expiresAt={expiresAt}
+                          isNotFound={isLinkNotFound || isLinkExpired}
+                          isError={isLinkInviteError}
+                          onOpenSettings={() => channelSettingsModalRef.current?.handleOpen("invite-link")}
+                        />
+                      )}
                     </>
                   )}
                 </>
@@ -506,6 +604,8 @@ const ChannelMemberModal = forwardRef<WorkspaceMemberModalRef>((_, ref) => {
           )}
         </div>
       </Modal>
+
+      <ChannelSettingsModal ref={channelSettingsModalRef} channelId={channelId} channelName={channelName} />
     </>
   );
 });

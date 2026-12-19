@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { App, Button, Empty, Form, Input, Menu, type MenuProps, Modal, Select, Spin, Tree } from "antd";
 import type { TreeDataNode } from "antd";
 import { SettingOutlined, TeamOutlined } from "@ant-design/icons";
@@ -14,6 +15,7 @@ import {
 import { ChannelMemberRole } from "../../../../types/channel.type";
 import AvatarFallback from "../../../../components/AvatarFallback/AvatarFallback";
 import AvatarUploader from "../../../../components/AvatarUploader/AvatarUploader";
+import { path } from "../../../../utils/path";
 
 export type WorkspaceSettingsModalRef = {
   handleOpen: () => void;
@@ -35,10 +37,11 @@ type WorkspaceSettingFormValues = {
 
 type MenuItem = Required<MenuProps>["items"][number];
 
-/** Key của 2 tab trong menu cài đặt workspace. */
+/** Key của các tab trong menu cài đặt workspace. */
 const MENU_KEY = {
   SETTING: "workspace-setting",
   MEMBERS: "workspace-members",
+  ADVANCED: "workspace-advanced",
 } as const;
 
 const policyOptions = [
@@ -62,6 +65,7 @@ const WorkspaceSettingsModal = forwardRef<WorkspaceSettingsModalRef, WorkspaceSe
   ({ workspaceId, workspaceName = "workspace", onClose }, ref) => {
     const { notification } = App.useApp();
     const queryClient = useQueryClient();
+    const navigate = useNavigate();
 
     const [form] = Form.useForm<WorkspaceSettingFormValues>();
     const [open, setOpen] = useState(false);
@@ -109,7 +113,7 @@ const WorkspaceSettingsModal = forwardRef<WorkspaceSettingsModalRef, WorkspaceSe
     // Chỉ OWNER workspace được xem cây thành viên → ẩn tab + không gọi API.
     const isWorkspaceOwner = workspace?.role === WorkspaceMemberRole.OWNER;
 
-    // Menu: chỉ owner mới thấy tab "Tổng thành viên".
+    // Menu: chỉ owner mới thấy tab "Tổng thành viên" và "Nâng cao".
     const menuItems = useMemo<MenuItem[]>(() => {
       const base: MenuItem[] = [
         {
@@ -127,6 +131,11 @@ const WorkspaceSettingsModal = forwardRef<WorkspaceSettingsModalRef, WorkspaceSe
           key: MENU_KEY.MEMBERS,
           label: "Tổng thành viên (các kênh)",
           icon: <TeamOutlined />,
+        },
+        {
+          key: MENU_KEY.ADVANCED,
+          label: "Nâng cao",
+          icon: <SettingOutlined />,
         },
       ];
     }, [isWorkspaceOwner]);
@@ -161,6 +170,28 @@ const WorkspaceSettingsModal = forwardRef<WorkspaceSettingsModalRef, WorkspaceSe
 
     const uploadAvatarMutation = useMutation({
       mutationFn: (formData: FormData) => workspaceAPI.uploadAvatar(workspaceId, formData),
+    });
+
+    // === Đóng workspace (soft delete) ===
+    const [closeModalOpen, setCloseModalOpen] = useState(false);
+    const [confirmName, setConfirmName] = useState("");
+    const currentWorkspaceName = workspace?.name ?? workspaceName;
+
+    const closeWorkspaceMutation = useMutation({
+      mutationFn: () => workspaceAPI.closeWorkspace(workspaceId),
+      onSuccess: () => {
+        notification.success({
+          message: `Đã đóng workspace ${currentWorkspaceName}`,
+          placement: "topRight",
+          duration: 4,
+        });
+        setCloseModalOpen(false);
+        setConfirmName("");
+        setOpen(false);
+        onClose?.();
+        // Workspace đã đóng → rời trang để không hiện màn 404 sau refetch.
+        navigate(path.friends);
+      },
     });
 
     const displayedAvatar = avatarRemoved ? null : (avatarPreview ?? workspace?.avatar ?? null);
@@ -557,6 +588,23 @@ const WorkspaceSettingsModal = forwardRef<WorkspaceSettingsModalRef, WorkspaceSe
       if (activeKey === MENU_KEY.MEMBERS && isWorkspaceOwner) {
         return renderMembersForm();
       }
+
+      if (activeKey === MENU_KEY.ADVANCED && isWorkspaceOwner) {
+        return (
+          <div className={styles.actionRow}>
+            <div className={styles.actionInfo}>
+              <h3 className={styles.actionTitle}>Đóng workspace</h3>
+              <p className={styles.actionDesc}>
+                Workspace cùng toàn bộ kênh bên trong sẽ bị đóng với mọi thành viên. Hành động này
+                không thể hoàn tác từ giao diện.
+              </p>
+            </div>
+            <Button danger type="primary" onClick={() => setCloseModalOpen(true)}>
+              Đóng workspace
+            </Button>
+          </div>
+        );
+      }
     };
 
     return (
@@ -582,6 +630,39 @@ const WorkspaceSettingsModal = forwardRef<WorkspaceSettingsModalRef, WorkspaceSe
 
           <div className={styles.content}>{renderContent()}</div>
         </div>
+
+        <Modal
+          open={closeModalOpen}
+          title={`Đóng workspace ${currentWorkspaceName}?`}
+          okText="Đóng workspace"
+          cancelText="Hủy"
+          okButtonProps={{
+            danger: true,
+            disabled: confirmName.trim() !== currentWorkspaceName,
+            loading: closeWorkspaceMutation.isLoading,
+          }}
+          onOk={() => closeWorkspaceMutation.mutateAsync()}
+          onCancel={() => {
+            setCloseModalOpen(false);
+            setConfirmName("");
+          }}
+          destroyOnClose
+        >
+          <p className={styles.confirmDesc}>
+            Workspace sẽ bị đóng với toàn bộ thành viên và các kênh bên trong. Nhập{" "}
+            <strong>{currentWorkspaceName}</strong> để xác nhận.
+          </p>
+          <Input
+            value={confirmName}
+            onChange={(e) => setConfirmName(e.target.value)}
+            placeholder={currentWorkspaceName}
+            onPressEnter={() => {
+              if (confirmName.trim() === currentWorkspaceName && !closeWorkspaceMutation.isLoading) {
+                closeWorkspaceMutation.mutateAsync();
+              }
+            }}
+          />
+        </Modal>
       </Modal>
     );
   },

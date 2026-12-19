@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { App, Button, Form, Input, Switch } from "antd";
 import { channelApi } from "../../../../../apis/channel.api";
 import type { Channel, ChannelBody } from "../../../../../types/channel.type";
-import { ChannelMemberRole } from "../../../../../types/channel.type";
-import { useChannelStore } from "../../../../../store/channelStore";
+import { useChannelPermissions } from "../../../../../Hooks/useChannelPermissions";
 import styles from "../ChannelSettingsModal.module.scss";
 import SelectorCategoryWorkspace from "../../../../../components/Selector/SelectorCategoryWorkspace";
 import Loading from "../../../../../components/Loading/Loading";
@@ -19,8 +18,7 @@ const ChannelInfoForm = ({ channel, isLoading, onCancel }: ChannelInfoFormProps)
   const { notification } = App.useApp();
   const [loading, setLoading] = useState(false);
 
-  const channelRole = useChannelStore((state) => state.channelRole);
-  const canManage = channelRole === ChannelMemberRole.OWNER || channelRole === ChannelMemberRole.ADMIN;
+  const { canManageChannelInfo: canManage } = useChannelPermissions();
 
   useEffect(() => {
     if (channel) {
@@ -59,7 +57,7 @@ const ChannelInfoForm = ({ channel, isLoading, onCancel }: ChannelInfoFormProps)
     <div className={styles.infoForm}>
       <Form layout="vertical" form={form}>
         <div className={styles.infoGrid}>
-          <SelectorCategoryWorkspace workspaceId={channel.workspaceId} visible canManage={canManage}/>
+          <SelectorCategoryWorkspace workspaceId={channel.workspaceId} visible canManage={canManage} />
 
           <Form.Item label="Loại kênh">
             <Input value={channel?.type ?? ""} disabled />
@@ -95,7 +93,6 @@ const ChannelInfoForm = ({ channel, isLoading, onCancel }: ChannelInfoFormProps)
             <span className={styles.readonlyHint}>
               Chỉ chủ kênh (OWNER) và quản trị viên (ADMIN) mới có thể chỉnh sửa thông tin kênh.
             </span>
-            <Button onClick={onCancel}>Đóng</Button>
           </div>
         )}
       </Form>

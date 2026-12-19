@@ -76,4 +76,16 @@ export const workspaceAPI = {
       },
     });
   },
+
+  /** Đóng workspace (soft delete) - chỉ OWNER workspace. */
+  closeWorkspace: (workspaceId: string) => {
+    return Http.delete<
+      SuccessResponse<{
+        workspaceId: string;
+        workspaceName: string | null;
+        deletedById: string;
+        closedChannelIds: string[];
+      }>
+    >(`/workspaces/${workspaceId}`);
+  },
 };

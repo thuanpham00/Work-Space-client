@@ -173,8 +173,29 @@ export const channelApi = {
   },
 
   getLinkInviteChannel: (channelId: string) => {
-    return Http.get<SuccessResponse<{ url: string; expiresAt: string | null }>>(
-      `/channels/${channelId}/link`,
+    return Http.get<
+      SuccessResponse<{
+        code: string;
+        url: string;
+        expiresAt: string | null;
+        isExpired: boolean;
+        createdBy: { id: string; fullName: string | null; username: string | null } | null;
+        createdAt: string;
+      }>
+    >(`/channels/${channelId}/link`, { silentOnError: true });
+  },
+
+  /** Tạo link mời mới. ttlSeconds: null = không hết hạn, số = hết hạn sau n giây. Link cũ bị thu hồi tự động. */
+  createLinkInviteChannel: (channelId: string, ttlSeconds: number | null) => {
+    return Http.post<
+      SuccessResponse<{ code: string; url: string; expiresAt: string | null; createdAt: string }>
+    >(`/channels/${channelId}/link`, { ttlSeconds });
+  },
+
+  /** Thu hồi link mời theo code. */
+  revokeLinkInviteChannel: (channelId: string, code: string) => {
+    return Http.patch<SuccessResponse<{ code: string; status: string; revokedAt: string | null }>>(
+      `/channels/${channelId}/link/${code}/revoke`,
     );
   },
 

@@ -38,6 +38,19 @@
   margin: 0;
 }
 
+// Icon lỗi link mời (404): vòng tròn nền đỏ nhạt.
+.inviteErrorIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: $radius-full;
+  background: var(--color-bg);
+  border: 1px solid $border-default;
+  color: var(--color-danger);
+}
+
 .inviteDescription {
   font-size: $font-label-size;
   color: var(--color-text-secondary);

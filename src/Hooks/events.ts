@@ -145,6 +145,24 @@ export type ChannelDeletedPayload = {
   deletedByName: string;
 };
 
+/**
+ * Payload của `channel_link_updated`.
+ *
+ * Server emit cho từng member ACTIVE khi link mời của kênh đổi
+ * (tạo link mới → link cũ bị thu hồi, hoặc thu hồi thủ công).
+ * Client chỉ cần `channelId` để invalidate `["linkInviteChannel", channelId]`.
+ */
+export type ChannelLinkUpdatedPayload = {
+  channelId: string;
+  channelName: string | null;
+  workspaceId: string | null;
+  action: "created" | "revoked";
+  code: string;
+  url: string | null;
+  expiresAt: string | null;
+  actorId: string;
+};
+
 export type WorkspaceCategoriesUpdatedPayload = {
   workspaceId: string;
 };
@@ -157,6 +175,19 @@ export type WorkspaceCategoriesUpdatedPayload = {
  */
 export type WorkspaceCreatedPayload = {
   workspaceId: string;
+};
+
+/**
+ * Payload của `workspace_closed`.
+ *
+ * Server (`emitWorkspaceClosed` trong `server/src/socket/events/workspace.events.ts`)
+ * emit cho mọi member ACTIVE đang online khi owner đóng workspace (soft delete).
+ */
+export type WorkspaceClosedPayload = {
+  workspaceId: string;
+  workspaceName: string | null;
+  closedById: string;
+  closedByName: string;
 };
 
 /**
@@ -264,6 +295,7 @@ export interface ServerToClientEvents {
   workspace_updated: WorkspaceUpdatedPayload;
   workspace_categories_updated: WorkspaceCategoriesUpdatedPayload;
   workspace_created: WorkspaceCreatedPayload;
+  workspace_closed: WorkspaceClosedPayload;
   channel_created: ChannelCreatedPayload;
   channel_pin_updated: ChannelPinUpdatedPayload;
   message_reaction_updated: MessageReactionUpdatedPayload;
@@ -283,6 +315,7 @@ export interface ServerToClientEvents {
   channel_member_removed: ChannelMemberRemovedPayload;
   channel_member_left: ChannelMemberLeftPayload;
   channel_deleted: ChannelDeletedPayload;
+  channel_link_updated: ChannelLinkUpdatedPayload;
 
   // -- badge unread sidebar (đang xử lý ở ListMenu.tsx) --
   channel_unread: ChannelUnreadPayload;
@@ -308,6 +341,8 @@ export interface SendMessageEmitPayload {
   content: string;
   message_type: string;
   files?: any[];
+  /** Id tin gốc khi reply (không gửi khi tin thường). */
+  reply_to_id?: string;
 }
 
 export interface SendGifEmitPayload {
@@ -347,6 +382,7 @@ export const SOCKET_LISTEN_EVENT = {
   WORKSPACE_UPDATED: "workspace_updated",
   WORKSPACE_CATEGORIES_UPDATED: "workspace_categories_updated",
   WORKSPACE_CREATED: "workspace_created",
+  WORKSPACE_CLOSED: "workspace_closed",
   CHANNEL_CREATED: "channel_created",
   CHANNEL_PIN_UPDATED: "channel_pin_updated",
   MESSAGE_REACTION_UPDATED: "message_reaction_updated",
@@ -364,6 +400,7 @@ export const SOCKET_LISTEN_EVENT = {
   CHANNEL_MEMBER_REMOVED: "channel_member_removed",
   CHANNEL_MEMBER_LEFT: "channel_member_left",
   CHANNEL_DELETED: "channel_deleted",
+  CHANNEL_LINK_UPDATED: "channel_link_updated",
   CHANNEL_UNREAD: "channel_unread",
   CHANNEL_READ: "channel_read",
   NOTIFICATION_READ: "notification_read",

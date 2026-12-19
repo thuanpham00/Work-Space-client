@@ -26,6 +26,8 @@ export default function DirectChat() {
   const [showInfoPanel, setShowInfoPanel] = useState(true);
   /** Tin nhắn đang chỉnh sửa - nguồn dữ liệu duy nhất cho Messages + Composer. */
   const [editingMessage, setEditingMessage] = useState<Message | null>(null);
+  /** Tin nhắn đang được trả lời - nguồn dữ liệu duy nhất cho Messages + Composer. */
+  const [replyTarget, setReplyTarget] = useState<Message | null>(null);
 
   const { data: dataChannelDM } = useQuery({
     queryKey: ["channelDetail", channelId, accessToken],
@@ -72,7 +74,17 @@ export default function DirectChat() {
       setAttachments((prev) => [...attachments, ...prev]);
     },
     onMessageRecalled: (payload) => {
-      setMessages((prev) => prev.filter((msg) => msg.id !== payload.messageId));
+      setMessages((prev) =>
+        prev
+          .filter((msg) => msg.id !== payload.messageId)
+          // Tin reply trỏ tới tin vừa thu hồi → preview đổi sang "Tin nhắn gốc đã bị xóa".
+          .map((msg) =>
+            msg.replyTo?.id === payload.messageId
+              ? { ...msg, replyTo: { ...msg.replyTo, content: null, deletedAt: new Date().toISOString() } }
+              : msg,
+          ),
+      );
+      setReplyTarget((current) => (current?.id === payload.messageId ? null : current));
     },
     onReactionUpdated: (payload) => {
       if (payload.actorId === String(userId)) return;
@@ -125,6 +137,7 @@ export default function DirectChat() {
   /** Chuyển cuộc trò chuyện khi đang edit → huỷ edit để không sửa nhầm tin. */
   useEffect(() => {
     setEditingMessage(null);
+    setReplyTarget(null);
   }, [channelId]);
 
   const [isSearchingMessage, setIsSearchingMessage] = useState(false);
@@ -205,13 +218,22 @@ export default function DirectChat() {
             }}
             highlightMessageId={highlightMessageId}
             isLoading={isFetchingMessages}
-            onEdit={setEditingMessage}
+            onEdit={(msg) => {
+              setEditingMessage(msg);
+              setReplyTarget(null);
+            }}
+            onReply={(msg) => {
+              setReplyTarget(msg);
+              setEditingMessage(null);
+            }}
           >
             <Composer
               channelId={channelId as string}
               editingMessage={editingMessage}
               onCancelEdit={() => setEditingMessage(null)}
               onSubmitEdit={handleSubmitEdit}
+              replyTo={replyTarget}
+              onCancelReply={() => setReplyTarget(null)}
             />
           </Messages>
         </div>

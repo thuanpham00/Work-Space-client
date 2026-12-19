@@ -7,6 +7,7 @@ import { messageType, type Message, type MessageType, type TypeDisplayMessage } 
 import GifPicker from "../GiphyMessage/GiphyMessage";
 import { AiOutlineGif } from "react-icons/ai";
 import { useBaseStore } from "../../store/baseStore";
+import { useUserStore } from "../../store/userStore";
 import { Button, Dropdown, type UploadFile } from "antd";
 import type { UploadMultipleFileRef } from "../UploadMultipleFile/UploadMultipleFile";
 import UploadMultipleFile from "../UploadMultipleFile/UploadMultipleFile";
@@ -16,11 +17,21 @@ interface ComposerProps {
   editingMessage?: Message | null;
   onCancelEdit?: () => void;
   onSubmitEdit?: (content: string) => void;
+  replyTo?: Message | null;
+  onCancelReply?: () => void;
 }
 
-export default function Composer({ channelId, editingMessage = null, onCancelEdit, onSubmitEdit }: ComposerProps) {
+export default function Composer({
+  channelId,
+  editingMessage = null,
+  onCancelEdit,
+  onSubmitEdit,
+  replyTo = null,
+  onCancelReply,
+}: ComposerProps) {
   const [inputValue, setInputValue] = useState("");
   const socket = useBaseStore((app) => app.socket);
+  const myId = useUserStore((app) => app.user?.id);
   const [typeMessage] = useState<MessageType>(messageType.TEXT);
   const [fileList, setFileList] = useState<UploadFile[]>([]);
 
@@ -44,6 +55,12 @@ export default function Composer({ channelId, editingMessage = null, onCancelEdi
     if (!editingMessage) return;
     inputRef.current?.focus();
   }, [editingMessage]);
+
+  // Bắt đầu reply → focus input để gõ ngay.
+  useEffect(() => {
+    if (!replyTo) return;
+    inputRef.current?.focus();
+  }, [replyTo]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -82,9 +99,11 @@ export default function Composer({ channelId, editingMessage = null, onCancelEdi
       content: inputValue,
       message_type: typeMessage,
       files: fileList,
+      ...(replyTo ? { reply_to_id: replyTo.id } : {}),
     });
     setInputValue("");
     setFileList([]);
+    onCancelReply?.();
   };
 
   const handleCancelEdit = () => {
@@ -96,6 +115,12 @@ export default function Composer({ channelId, editingMessage = null, onCancelEdi
     if (e.key === "Escape" && editingMessage) {
       e.preventDefault();
       handleCancelEdit();
+      return;
+    }
+
+    if (e.key === "Escape" && replyTo) {
+      e.preventDefault();
+      onCancelReply?.();
     }
   };
 
@@ -127,6 +152,34 @@ export default function Composer({ channelId, editingMessage = null, onCancelEdi
 
   return (
     <div className={styles.inputForm}>
+      {replyTo && !editingMessage && (
+        <div className={styles.replyBar}>
+          <div className={styles.replyInfo}>
+            <span className={styles.replyLabel}>Đang trả lời</span>
+            <span className={styles.replyAuthor}>
+              {replyTo.senderId === myId
+                ? "Bạn"
+                : replyTo.sender?.nickname?.trim() ||
+                  replyTo.sender?.fullName?.trim() ||
+                  replyTo.sender?.username?.trim() ||
+                  "Người dùng"}
+            </span>
+            <span className={styles.replySnippet}>
+              {replyTo.deletedAt
+                ? "Tin nhắn đã bị xóa"
+                : replyTo.content?.trim() || "[Tệp đính kèm]"}
+            </span>
+          </div>
+          <button
+            type="button"
+            className={styles.editingCancel}
+            onClick={onCancelReply}
+            aria-label="Huỷ trả lời"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
       {editingMessage && (
         <div className={styles.editingBar}>
           <span className={styles.editingText}>Đang chỉnh sửa tin nhắn</span>
@@ -155,7 +208,7 @@ export default function Composer({ channelId, editingMessage = null, onCancelEdi
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               onKeyDown={handleInputKeyDown}
-              placeholder={editingMessage ? "Chỉnh sửa tin nhắn..." : "Nhắn"}
+              placeholder={editingMessage ? "Chỉnh sửa tin nhắn..." : replyTo ? "Trả lời tin nhắn..." : "Nhắn"}
               className={styles.chatInput}
             />
             <div className={styles.inputActions} ref={actionBtnWrapperRef}>

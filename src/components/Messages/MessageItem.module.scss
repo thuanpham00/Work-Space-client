@@ -135,6 +135,60 @@
   max-width: 65ch;
 }
 
+// Preview tin gốc của tin nhắn reply (dòng nhỏ phía trên nội dung).
+// Là một khối "trích dẫn" riêng: nền nhạt + viền trái accent để tách hẳn khỏi bubble nội dung.
+.replyPreview {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 65ch;
+  margin-bottom: 2px;
+  padding: 2px $spacing-sm;
+  border-left: 3px solid var(--color-primary);
+  border-radius: $radius-sm;
+  background-color: var(--color-bg-secondary);
+  font-size: $font-caption-small-size;
+  line-height: $lh-body;
+  color: var(--color-text-secondary);
+  // Không dùng opacity: làm mờ cả icon/viền và khó đọc trên nền tối.
+}
+
+.replyPreviewIcon {
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+
+.replyPreviewAuthor {
+  flex-shrink: 0;
+  font-weight: $weight-label;
+  color: var(--color-text);
+}
+
+.replyPreviewText {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-style: normal;
+}
+
+// Tin gốc đã thu hồi → viền trung tính, chữ nghiêng, tên nhạt hơn.
+.replyPreviewDeleted {
+  border-left-color: $border-strong;
+
+  .replyPreviewIcon {
+    color: var(--color-text-secondary);
+  }
+
+  .replyPreviewAuthor {
+    color: var(--color-text-secondary);
+  }
+
+  .replyPreviewText {
+    font-style: italic;
+  }
+}
+
 .reactionRow {
   display: flex;
   flex-wrap: wrap;

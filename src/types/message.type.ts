@@ -4,25 +4,32 @@ import type { UserType } from "./user.type";
 export type TypeDisplayMessage = "emoji" | "gif" | "file";
 
 export type MessageReaction = {
-  /** Ký tự emoji để render, vd "👍" */
   emoji: string;
-  /** Canonical key (codepoint hex lowercase), vd "1f44d" */
   unified: string;
-  /** Shortcode chính, vd "+1" */
   shortcode: string;
-  /** Số người đã thả emoji này */
   count: number;
-  /** Danh sách id user đã thả */
   userIds: string[];
-  /** Thông tin người đã thả (để tooltip "ai thả cảm xúc này") */
   users: {
     id: string;
     fullName: string | null;
     username: string | null;
     avatar: string | null;
   }[];
-  /** User đang đăng nhập đã thả emoji này chưa */
   reactedByMe: boolean;
+};
+
+/** Bản rút gọn của tin gốc đính kèm vào tin reply. */
+export type ReplyMessagePreview = {
+  id: string;
+  senderId: string;
+  content: string | null;
+  messageType: string;
+  deletedAt: string | null;
+  sender: {
+    id: string;
+    fullName: string | null;
+    username: string | null;
+  };
 };
 
 export type Message = {
@@ -32,6 +39,8 @@ export type Message = {
   content: string;
   messageType: string;
   replyToId?: string;
+  /** Tin gốc (null nếu không phải reply hoặc tin gốc đã bị xoá cứng). */
+  replyTo?: ReplyMessagePreview | null;
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
