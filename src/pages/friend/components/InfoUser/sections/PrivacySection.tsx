@@ -1,9 +1,13 @@
 import { useState } from "react";
-import { Modal, Switch, Select, Input, Popconfirm, App } from "antd";
+import { Modal, Switch, Select, Input, App } from "antd";
 import { BellOff, Ban, Trash2 } from "lucide-react";
 import styles from "./PrivacySection.module.scss";
 import CollapsibleSection from "../../../../../components/CollapsibleSection/CollapsibleSection";
 import MenuItemSetting from "../../../../../components/MenuItemSetting/MenuItem";
+import useClearConversation from "../../../../../Hooks/local/useClearConversation";
+import useBlockUser from "../../../../../Hooks/local/useBlockUser";
+import { useUserStore } from "../../../../../store/userStore";
+import type { Channel } from "../../../../../types/channel.type";
 
 const REPORT_REASONS = [
   { value: "spam", label: "Spam hoặc lừa đảo" },
@@ -14,11 +18,17 @@ const REPORT_REASONS = [
   { value: "other", label: "Khác" },
 ];
 
-const PrivacySection = () => {
+const PrivacySection = ({ channelDMDetail }: { channelDMDetail: Channel }) => {
   const { notification } = App.useApp();
+  const { confirmClearConversation } = useClearConversation();
+  const myId = useUserStore((app) => app.user?.id);
+
+  const infoReceiver = channelDMDetail.members?.find((member) => member.userId !== myId);
+  const targetName = infoReceiver?.fullName || infoReceiver?.username;
+
+  const { isBlockedByMe, isBlockedMe, confirmBlock, confirmUnblock } = useBlockUser(infoReceiver?.userId);
 
   const [isMuted, setIsMuted] = useState(false);
-  const [isBlocked, setIsBlocked] = useState(false);
 
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [reportReason, setReportReason] = useState<string>("");
@@ -28,24 +38,6 @@ const PrivacySection = () => {
     setIsMuted(checked);
     notification.success({
       message: checked ? "Đã tắt thông báo đoạn chat" : "Đã bật thông báo đoạn chat",
-      placement: "topRight",
-      duration: 4,
-    });
-  };
-
-  const handleConfirmBlock = () => {
-    setIsBlocked(true);
-    notification.success({
-      message: "Đã chặn người dùng này",
-      placement: "topRight",
-      duration: 4,
-    });
-  };
-
-  const handleUnblock = () => {
-    setIsBlocked(false);
-    notification.success({
-      message: "Đã bỏ chặn người dùng",
       placement: "topRight",
       duration: 4,
     });
@@ -70,14 +62,6 @@ const PrivacySection = () => {
     });
   };
 
-  const handleConfirmDelete = () => {
-    notification.success({
-      message: "Đã xoá đoạn chat",
-      placement: "topRight",
-      duration: 4,
-    });
-  };
-
   return (
     <CollapsibleSection title="Quyền riêng tư và hỗ trợ">
       <MenuItemSetting
@@ -93,31 +77,34 @@ const PrivacySection = () => {
         }
       />
 
-      {isBlocked ? (
-        <MenuItemSetting icon={<Ban size={18} />} label="Bỏ chặn người dùng" onClick={handleUnblock} />
+      {isBlockedByMe ? (
+        <MenuItemSetting
+          icon={<Ban size={18} />}
+          label="Bỏ chặn người dùng"
+          onClick={() => confirmUnblock(targetName)}
+        />
       ) : (
-        <Popconfirm
-          title="Chặn người dùng này?"
-          description="Họ sẽ không thể gửi tin nhắn cho bạn trong đoạn chat này."
-          okText="Chặn"
-          cancelText="Huỷ"
-          okButtonProps={{ danger: true }}
-          onConfirm={handleConfirmBlock}
-        >
-          <MenuItemSetting icon={<Ban size={18} />} label="Chặn người dùng này" />
-        </Popconfirm>
+        <MenuItemSetting
+          icon={<Ban size={18} />}
+          label="Chặn người dùng này"
+          danger
+          disabled={isBlockedMe}
+          onClick={() => confirmBlock(targetName)}
+        />
       )}
 
-      <Popconfirm
-        title="Xoá đoạn chat?"
-        description="Hành động này không thể hoàn tác. Toàn bộ tin nhắn sẽ bị xoá."
-        okText="Xoá"
-        cancelText="Huỷ"
-        okButtonProps={{ danger: true }}
-        onConfirm={handleConfirmDelete}
-      >
-        <MenuItemSetting icon={<Trash2 size={18} />} label="Xoá đoạn chat" danger />
-      </Popconfirm>
+      <MenuItemSetting
+        icon={<Trash2 size={18} />}
+        label="Xoá đoạn chat"
+        danger
+        onClick={confirmClearConversation}
+      />
+
+      <MenuItemSetting
+        icon={<BellOff size={18} />}
+        label="Báo cáo đoạn chat"
+        onClick={() => setReportModalOpen(true)}
+      />
 
       <Modal
         title="Báo cáo đoạn chat"

@@ -22,7 +22,7 @@ import ChannelSettingsModal, {
   type ChannelSettingsModalRef,
 } from "../ChannelSettingsModal/ChannelSettingsModal";
 
-export interface WorkspaceMemberModalRef {
+export interface ChannelMemberModalRef {
   handleOpen: () => void;
 }
 
@@ -306,7 +306,7 @@ const JoinRequestItem = ({
   );
 };
 
-const ChannelMemberModal = forwardRef<WorkspaceMemberModalRef>((_, ref) => {
+const ChannelMemberModal = forwardRef<ChannelMemberModalRef>((_, ref) => {
   const channelId = useChannelStore((app) => app.channelId);
   const channelName = useChannelStore((app) => app.channelName);
   const channelSettingsModalRef = useRef<ChannelSettingsModalRef>(null);

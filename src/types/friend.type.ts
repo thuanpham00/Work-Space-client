@@ -48,6 +48,16 @@ export interface CountStatusFriendsResponse {
   accepted: number;
 }
 
+/** Một người đã bị chặn (GET /friends/blocked). */
+export interface BlockedUserResponse {
+  id: string;
+  username: string | null;
+  displayName: string | null;
+  fullName: string | null;
+  avatar: string | null;
+  blockedAt: string;
+}
+
 /**
  * Hành động xảy ra với lời mời kết bạn.
  *
@@ -73,4 +83,17 @@ export interface FriendRequestPayload {
   friendAvatar: string | null;
   /** Hành động vừa xảy ra — "PENDING" cho lúc mới gửi */
   action: FriendRequestAction | "PENDING";
+}
+
+/**
+ * Payload của `friend_blocked` / `friend_unblocked`.
+ *
+ * Gửi cho cả 2 user: `blockerId` là người bấm chặn/bỏ chặn, `blockedId` là người kia.
+ * Client không nên hiển thị trực tiếp ai chặn ai cho phía bị chặn - chỉ dùng để
+ * invalidate `relation` / `channelDetail` rồi UI tự suy ra từ `UserRelation`.
+ */
+export interface FriendBlockPayload {
+  blockerId: string;
+  blockedId: string;
+  action: "blocked" | "unblocked";
 }

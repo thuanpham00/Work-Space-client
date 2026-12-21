@@ -56,7 +56,9 @@ const Messages = forwardRef<HTMLDivElement, Props>(
     const user = useUserStore((state) => state.user);
     const channelId = useChannelStore((state) => state.channelId);
     const hasMessages = messages.length > 0;
-    const hasLoadedAllMessages = pagination.totalPages > 0 && pagination.page >= pagination.totalPages;
+    // totalPages = 0 (channel chưa có tin lúc fetch, hoặc vừa xóa hết) coi như đã load hết:
+    // tin đang có là toàn bộ lịch sử → HeadChat vẫn hiện khi gửi tin đầu tiên.
+    const hasLoadedAllMessages = pagination.page >= Math.max(pagination.totalPages, 1);
     const showChannelHead = Boolean(emptyState && (!hasMessages || hasLoadedAllMessages));
     // Chỉ chặn cả khung chat khi đang tải trang đầu tiên (chưa có tin nhắn nào).
     // Khi đã có tin nhắn (load thêm trang cũ / realtime) thì giữ nguyên danh sách để không bị nhấp nháy.

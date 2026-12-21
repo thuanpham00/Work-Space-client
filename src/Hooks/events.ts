@@ -13,7 +13,7 @@ import type {
 } from "../types/channel.type";
 import type { ChannelMemberRole } from "../types/channel.type";
 import type { Message } from "../types/message.type";
-import type { FriendRequestPayload } from "../types/friend.type";
+import type { FriendBlockPayload, FriendRequestPayload } from "../types/friend.type";
 import type { ChannelCreationPolicy } from "../types/workspace.type";
 
 /** Server cấp token mới sau khi refresh thành công. */
@@ -278,6 +278,18 @@ export interface MessageEditedPayload {
   senderId: string;
 }
 
+/**
+ * Payload của `channel_cleared`.
+ *
+ * Server emit cho CHÍNH user vừa "xóa cuộc trò chuyện" qua room `user:{id}`
+ * (mọi tab / thiết bị của họ). Người kia KHÔNG nhận - lịch sử của họ không đổi.
+ * `clearedUpToMessageId` = null khi channel rỗng lúc xóa.
+ */
+export interface ChannelClearedPayload {
+  channelId: string;
+  clearedUpToMessageId: string | null;
+}
+
 export interface ServerToClientEvents {
   // -- auth / vòng đời (đang xử lý ở App.tsx) --
   token_refresh: TokenRefreshPayload;
@@ -316,6 +328,7 @@ export interface ServerToClientEvents {
   channel_member_left: ChannelMemberLeftPayload;
   channel_deleted: ChannelDeletedPayload;
   channel_link_updated: ChannelLinkUpdatedPayload;
+  channel_cleared: ChannelClearedPayload;
 
   // -- badge unread sidebar (đang xử lý ở ListMenu.tsx) --
   channel_unread: ChannelUnreadPayload;
@@ -330,6 +343,10 @@ export interface ServerToClientEvents {
   friend_request_received: FriendRequestPayload;
   friend_request_resolved: FriendRequestPayload;
   friend_request_withdrawn: FriendRequestPayload;
+
+  // -- chặn / bỏ chặn (đang xử lý ở useSocketFriend) --
+  friend_blocked: FriendBlockPayload;
+  friend_unblocked: FriendBlockPayload;
 }
 
 // ============================================================================
@@ -401,6 +418,7 @@ export const SOCKET_LISTEN_EVENT = {
   CHANNEL_MEMBER_LEFT: "channel_member_left",
   CHANNEL_DELETED: "channel_deleted",
   CHANNEL_LINK_UPDATED: "channel_link_updated",
+  CHANNEL_CLEARED: "channel_cleared",
   CHANNEL_UNREAD: "channel_unread",
   CHANNEL_READ: "channel_read",
   NOTIFICATION_READ: "notification_read",
@@ -409,6 +427,8 @@ export const SOCKET_LISTEN_EVENT = {
   FRIEND_REQUEST_RECEIVED: "friend_request_received",
   FRIEND_REQUEST_RESOLVED: "friend_request_resolved",
   FRIEND_REQUEST_WITHDRAWN: "friend_request_withdrawn",
+  FRIEND_BLOCKED: "friend_blocked",
+  FRIEND_UNBLOCKED: "friend_unblocked",
 } as const satisfies Record<string, keyof ServerToClientEvents>;
 
 /** Tên event client → server, dùng thay cho string literal rải rác. */

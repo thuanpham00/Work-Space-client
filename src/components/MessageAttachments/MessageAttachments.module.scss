@@ -2,44 +2,42 @@
 
 .messageAttachments {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  flex-wrap: wrap;
   gap: $spacing-sm;
   width: 100%;
-  max-width: 320px;
+  max-width: 420px;
 }
 
 .imageAttachment {
+  flex: 0 0 160px;
+  width: 160px;
+  /* Không ép chiều cao: ảnh tự giữ tỉ lệ, full nội dung không bị crop. */
   border-radius: $radius-md;
   overflow: hidden;
   border: 1px solid $border-default;
-  max-width: 300px;
-  max-height: 300px;
-  /* Trong flex column: không cho wrapper co giãn theo chiều ngang của cha,
-     để wrapper ôm sát kích thước ảnh. */
-  align-self: flex-start;
 }
 
 .imageRoot {
   display: block;
+  width: 100%;
   border-radius: inherit;
   overflow: hidden;
 }
 
 .attachmentImg {
   display: block;
-  width: auto;
+  width: 160px;
   height: auto;
-  max-width: 300px;
-  max-height: 300px;
   object-fit: contain;
 }
 
 .fileAttachment {
+  flex: 1 0 100%;
   display: flex;
   align-items: center;
   gap: $spacing-sm;
   width: 100%;
-  max-width: 320px;
   padding: $spacing-sm $spacing-md;
   border: 1px solid $border-default;
   border-radius: $radius-md;

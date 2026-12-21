@@ -18,6 +18,8 @@ import useScrollAttachments from "../../../../Hooks/local/useScrollAttachments";
 import type { ChannelPinUpdatedPayload } from "../../../../Hooks/events";
 import PinnedMessages from "../../../../components/PinnedMessages/PinnedMessages";
 import type { Message } from "../../../../types/message.type";
+import useBlockUser from "../../../../Hooks/local/useBlockUser";
+import BlockedBanner from "../../../../components/BlockedBanner/BlockedBanner";
 
 export default function DirectChat() {
   const accessToken = useUserStore((app) => app.accessToken);
@@ -44,6 +46,9 @@ export default function DirectChat() {
   const infoReceiver = channelDMDetail?.members?.find((member) => member.userId !== userId);
   const nickName = nickNames?.filter((nickname) => nickname.userId !== userId)[0]?.nickname;
   const displayName = nickName || infoReceiver?.fullName;
+
+  const { isBlockedByMe, isBlockedMe, confirmUnblock } = useBlockUser(infoReceiver?.userId);
+  const isBlocked = isBlockedByMe || isBlockedMe;
 
   const {
     messages,
@@ -227,14 +232,22 @@ export default function DirectChat() {
               setEditingMessage(null);
             }}
           >
-            <Composer
-              channelId={channelId as string}
-              editingMessage={editingMessage}
-              onCancelEdit={() => setEditingMessage(null)}
-              onSubmitEdit={handleSubmitEdit}
-              replyTo={replyTarget}
-              onCancelReply={() => setReplyTarget(null)}
-            />
+            {isBlocked ? (
+              <BlockedBanner
+                isBlockedByMe={isBlockedByMe}
+                name={displayName}
+                onUnblock={() => confirmUnblock(displayName)}
+              />
+            ) : (
+              <Composer
+                channelId={channelId as string}
+                editingMessage={editingMessage}
+                onCancelEdit={() => setEditingMessage(null)}
+                onSubmitEdit={handleSubmitEdit}
+                replyTo={replyTarget}
+                onCancelReply={() => setReplyTarget(null)}
+              />
+            )}
           </Messages>
         </div>
 

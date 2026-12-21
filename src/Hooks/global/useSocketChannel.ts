@@ -8,6 +8,7 @@ import { useUserStore } from "../../store/userStore";
 import {
   SOCKET_LISTEN_EVENT,
   type ChannelCreatedPayload,
+  type ChannelClearedPayload,
   type ChannelRoleUpdatedPayload,
   type ChannelUpdatedPayload,
   type WorkspaceCategoriesUpdatedPayload,
@@ -27,6 +28,9 @@ import type {
 } from "../../types/channel.type";
 import type { ChannelDeletedPayload, ChannelLinkUpdatedPayload, ChannelMemberLeftPayload, ChannelMemberRemovedPayload } from "../events";
 import { useChannelStore } from "../../store/channelStore";
+import { useConversationStore } from "../../store/conversationStore";
+import { useUnreadStore } from "../../store/unreadStore";
+import { usePreviewStore } from "../../store/previewStore";
 import { ChannelCreationPolicy } from "../../types/workspace.type";
 
 /**
@@ -516,6 +520,26 @@ export function useSocketChannel() {
       invalidateInvite();
     };
 
+    /**
+     * `channel_cleared` - user "xóa cuộc trò chuyện" ở tab / thiết bị khác.
+     *
+     * Chỉ gửi cho CHÍNH user đó (room `user:{id}`), nên không cần check actor.
+     * - store conversation: mốc xóa → `useScrollMessage` đang mở channel lọc tin cũ.
+     * - `messageChannel` + `friendsChannels`: refetch list tin + preview sidebar.
+     * - unread: badge về 0 ngay (server cũng đã set lastRead).
+     * Không toast: tab thao tác đã toast, tab khác chỉ cần đồng bộ im lặng.
+     */
+    const handleChannelCleared = (data: ChannelClearedPayload) => {
+      useConversationStore.getState().markChannelCleared(data.channelId, data.clearedUpToMessageId);
+      useUnreadStore.getState().clearChannelUnread(data.channelId, data.clearedUpToMessageId);
+      usePreviewStore.getState().clearPreview(data.channelId);
+
+      queryClient.invalidateQueries({ queryKey: ["messageChannel", data.channelId] });
+      queryClient.invalidateQueries({ queryKey: ["friendsChannels"] });
+      queryClient.invalidateQueries({ queryKey: ["pinnedMessages", data.channelId] });
+      queryClient.invalidateQueries({ queryKey: ["attachmentsChannel", data.channelId] });
+    };
+
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_INVITED, handleChannelInvited);
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_INVITE_REVOKED, handleChannelInviteRevoked);
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_REQUEST_SENT, handleChannelRequestSent);
@@ -531,6 +555,7 @@ export function useSocketChannel() {
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_MEMBER_LEFT, handleChannelMemberLeft);
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_DELETED, handleChannelDeleted);
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_LINK_UPDATED, handleChannelLinkUpdated);
+    socket.on(SOCKET_LISTEN_EVENT.CHANNEL_CLEARED, handleChannelCleared);
 
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_UPDATED, handleChannelUpdated);
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_MEMBER_ROLE_UPDATED, handleChannelMemberRoleUpdated);
@@ -556,6 +581,7 @@ export function useSocketChannel() {
       socket.off(SOCKET_LISTEN_EVENT.CHANNEL_MEMBER_LEFT, handleChannelMemberLeft);
       socket.off(SOCKET_LISTEN_EVENT.CHANNEL_DELETED, handleChannelDeleted);
       socket.off(SOCKET_LISTEN_EVENT.CHANNEL_LINK_UPDATED, handleChannelLinkUpdated);
+      socket.off(SOCKET_LISTEN_EVENT.CHANNEL_CLEARED, handleChannelCleared);
 
       socket.off(SOCKET_LISTEN_EVENT.CHANNEL_UPDATED, handleChannelUpdated);
       socket.off(SOCKET_LISTEN_EVENT.CHANNEL_MEMBER_ROLE_UPDATED, handleChannelMemberRoleUpdated);

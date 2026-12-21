@@ -1,4 +1,3 @@
 tính năng
+5/ tin nhắn chờ
 3/ Chuyển tiếp tin nhắn 
-4/ thêm logic vào tab mời thành viên
-

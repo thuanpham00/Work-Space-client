@@ -2,7 +2,7 @@
 import { App } from "antd";
 import { useQueryClient } from "react-query";
 import { useUserStore } from "../../store/userStore";
-import type { FriendRequestPayload } from "../../types/friend.type";
+import type { FriendBlockPayload, FriendRequestPayload } from "../../types/friend.type";
 import { SOCKET_LISTEN_EVENT } from "../events";
 import { useSocketEvent } from "../useSocketEvent";
 
@@ -108,6 +108,38 @@ export function useSocketFriend() {
       invalidateFriends();
       invalidateNotification();
     },
+    !!accessToken,
+  );
+
+  /**
+   * 5. Chặn / bỏ chặn → đồng bộ mọi nơi hiển thị trạng thái block.
+   *
+   * Server gửi cho cả 2 phía, nhưng KHÔNG toast cho phía bị chặn (không lộ).
+   * Người bấm chặn đã có toast từ mutation (useBlockUser) → ở đây chỉ toast
+   * khi chính mình bị chặn? Không: không bao giờ nói "bạn bị chặn". Chỉ invalidate.
+   *
+   * - `relation`       → panel thông tin + banner composer đọc lại.
+   * - `channelDetail`  → đoạn chat đang mở cập nhật.
+   * - `friendsChannels`/`friends` → sidebar, invite list.
+   */
+  const invalidateAfterBlockChange = () => {
+    queryClient.invalidateQueries({ queryKey: ["relation"] });
+    queryClient.invalidateQueries({ queryKey: ["channelDetail"] });
+    queryClient.invalidateQueries({ queryKey: ["blockedUsers"] });
+    queryClient.invalidateQueries({ queryKey: ["friendInviteChannel"] });
+    invalidateFriendsChannels();
+    invalidateFriends();
+  };
+
+  useSocketEvent(
+    SOCKET_LISTEN_EVENT.FRIEND_BLOCKED,
+    (_data: FriendBlockPayload) => invalidateAfterBlockChange(),
+    !!accessToken,
+  );
+
+  useSocketEvent(
+    SOCKET_LISTEN_EVENT.FRIEND_UNBLOCKED,
+    (_data: FriendBlockPayload) => invalidateAfterBlockChange(),
     !!accessToken,
   );
 }

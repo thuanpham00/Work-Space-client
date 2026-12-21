@@ -1,4 +1,5 @@
 import type {
+  BlockedUserResponse,
   CountStatusFriendsResponse,
   FriendDMChannelResponse,
   FriendResponse,
@@ -29,6 +30,18 @@ export const friendApi = {
 
   addFriend: (friendId: string) => {
     return Http.post<SuccessResponse<{ message: string }>>(`/friends/add`, { friendId });
+  },
+
+  blockUser: (friendId: string) => {
+    return Http.post<SuccessResponse<null>>(`/friends/block`, { friendId });
+  },
+
+  unblockUser: (userId: string) => {
+    return Http.delete<SuccessResponse<null>>(`/friends/block/${userId}`);
+  },
+
+  getBlockedUsers: () => {
+    return Http.get<SuccessResponse<{ users: BlockedUserResponse[]; total: number }>>(`/friends/blocked`);
   },
 
   acceptFriend: (friendId: string) => {

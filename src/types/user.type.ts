@@ -31,6 +31,22 @@ export enum StatusRequest {
   RECEIVED = "REQUEST_RECEIVED",
 }
 
+/**
+ * Quan hệ giữa user hiện tại và user đang xem (mirror `UserRelation` bên server).
+ *
+ * - `BLOCKED_BY_ME`: mình đã chặn họ → hiện "Bỏ chặn".
+ * - `BLOCKED_ME`: họ chặn mình → UI trung tính, không nói lý do.
+ * Block được ưu tiên hơn FRIEND/REQUEST_PENDING vì nó là lớp phủ độc lập.
+ */
+export enum UserRelation {
+  SELF = "SELF",
+  FRIEND = "FRIEND",
+  BLOCKED_BY_ME = "BLOCKED_BY_ME",
+  BLOCKED_ME = "BLOCKED_ME",
+  REQUEST_PENDING = "REQUEST_PENDING",
+  STRANGER = "STRANGER",
+}
+
 export type UserType = {
   id: string;
   email: string;

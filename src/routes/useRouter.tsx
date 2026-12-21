@@ -6,7 +6,7 @@ import { path } from "../utils/path";
 import LoginPage from "../pages/Auth/LoginPage";
 import RegisterPage from "../pages/Auth/RegisterPage";
 import MainLayout from "../layouts/MainLayout/MainLayout";
-import FriendPage from "../pages/Friend/FriendPage";
+import FriendPage from "../pages/friend/FriendPage";
 import Workspace from "../pages/Workspace/Workspace";
 import SettingAccount from "../pages/SettingAccount/SettingAccount";
 import { useUserStore } from "../store/userStore";

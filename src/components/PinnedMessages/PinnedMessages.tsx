@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { App, Image, Popover, Spin, Tooltip } from "antd";
+import { App, Button, Image, Popover, Spin, Tooltip } from "antd";
 import { ArrowUp, Pin, PinOff } from "lucide-react";
 import { useMutation, useQuery } from "react-query";
 import styles from "./PinnedMessages.module.scss";
@@ -167,9 +167,16 @@ export default function PinnedMessages({ channelId, onJumpToMessage }: Props) {
         content: { padding: 0 },
       }}
     >
-      <button type="button" className={styles.triggerButton} aria-label="Tin nhắn đã ghim">
-        <Pin size={20} />
-      </button>
+      <Tooltip title="Tin nhắn đã ghim">
+        <Button
+          type="text"
+          className={styles.swMemberBtn}
+          onClick={() => setOpen(true)}
+          aria-label="Tin nhắn đã ghim"
+        >
+          <Pin size={20} />
+        </Button>
+      </Tooltip>
     </Popover>
   );
 }

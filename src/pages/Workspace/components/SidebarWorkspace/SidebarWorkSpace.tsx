@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import styles from "./SidebarWorkSpace.module.scss";
 import {
   WorkspaceMemberRole,
@@ -6,11 +6,9 @@ import {
   type WorkspaceType,
 } from "../../../../types/workspace.type";
 import { Button, Tooltip } from "antd";
-import { FolderPlus, Hash, Lock, Pencil, Plus, Settings, UserRoundPlus } from "lucide-react";
+import { ChevronRight, FolderPlus, Hash, Lock, Pencil, Plus, Settings } from "lucide-react";
 import { CategoryChannelModal } from "../CategoryChannelModal/CategoryChannelModal";
 import { useChannelStore } from "../../../../store/channelStore";
-import type { WorkspaceMemberModalRef } from "../ChannelMemberModal/ChannelMemberModal";
-import ChannelMemberModal from "../ChannelMemberModal/ChannelMemberModal";
 import { ChannelModal } from "../ChannelModal/ChannelModal";
 import { useUnreadStore } from "../../../../store/unreadStore";
 import WorkspaceSettingsModal, {
@@ -25,7 +23,7 @@ interface SidebarWorkSpaceProps {
 export default function SidebarWorkSpace({ data, workspaceId }: SidebarWorkSpaceProps) {
   const modalCategoryChannelRef = useRef<CategoryChannelModal>(null);
   const modalChannelRef = useRef<ChannelModal>(null);
-  const modalMemberRef = useRef<WorkspaceMemberModalRef>(null);
+
   const modalWorkspaceSettingsRef = useRef<WorkspaceSettingsModalRef>(null);
   const byChannelId = useUnreadStore((app) => app.byChannelId);
   const channelId = useChannelStore((app) => app.channelId);
@@ -53,6 +51,20 @@ export default function SidebarWorkSpace({ data, workspaceId }: SidebarWorkSpace
       ? channelId
       : firstChannelId;
 
+  const [collapsedCategoryIds, setCollapsedCategoryIds] = useState<Set<string>>(() => new Set());
+
+  const toggleCategory = (categoryId: string) => {
+    setCollapsedCategoryIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(categoryId)) {
+        next.delete(categoryId);
+      } else {
+        next.add(categoryId);
+      }
+      return next;
+    });
+  };
+
   if (!data) return null;
 
   return (
@@ -74,16 +86,6 @@ export default function SidebarWorkSpace({ data, workspaceId }: SidebarWorkSpace
                 </Button>
               </Tooltip>
             )}
-            <Tooltip title="Thành viên của kênh">
-              <Button
-                type="text"
-                className={styles.swMemberBtn}
-                onClick={() => modalMemberRef.current?.handleOpen()}
-                aria-label="Xem thành viên kênh"
-              >
-                <UserRoundPlus size={18} />
-              </Button>
-            </Tooltip>
           </div>
         </div>
 
@@ -119,9 +121,32 @@ export default function SidebarWorkSpace({ data, workspaceId }: SidebarWorkSpace
       </div>
 
       <div className={styles.swList}>
-        {groups.map((group) => (
+        {groups.map((group) => {
+          const isCollapsed = collapsedCategoryIds.has(group.id);
+          const visibleChannels = isCollapsed
+            ? group.channels.filter((ch) => (byChannelId.get(ch.id)?.count ?? 0) > 0)
+            : group.channels;
+
+          return (
           <div className={styles.swGroup} key={group.id}>
-            <div className={styles.swGroupHeader}>
+            <div
+              className={styles.swGroupHeader}
+              role="button"
+              tabIndex={0}
+              aria-expanded={!isCollapsed}
+              aria-label={`${isCollapsed ? "Mở" : "Đóng"} chủ đề ${group.name}`}
+              onClick={() => toggleCategory(group.id)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  toggleCategory(group.id);
+                }
+              }}
+            >
+              <ChevronRight
+                size={14}
+                className={`${styles.swCaret} ${isCollapsed ? "" : styles.swCaretOpen}`}
+              />
               <span className={styles.swGroupTitle}>{group.name}</span>
 
               {isWorkspaceOwner && (
@@ -130,7 +155,11 @@ export default function SidebarWorkSpace({ data, workspaceId }: SidebarWorkSpace
                   className="p-0!"
                   title="Chỉnh sửa chủ đề"
                   aria-label="Chỉnh sửa chủ đề"
-                  onClick={() => modalCategoryChannelRef.current?.handleUpdate(group)}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    modalCategoryChannelRef.current?.handleUpdate(group);
+                  }}
+                  onKeyDown={(event) => event.stopPropagation()}
                 >
                   <Pencil size={14} />
                 </Button>
@@ -138,7 +167,7 @@ export default function SidebarWorkSpace({ data, workspaceId }: SidebarWorkSpace
             </div>
 
             <ul className={styles.swChannels}>
-              {group.channels.map((ch) => {
+              {visibleChannels.map((ch) => {
                 const unreadCount = byChannelId.get(ch.id)?.count ?? 0;
                 const hasUnread = unreadCount > 0;
                 return (
@@ -171,14 +200,13 @@ export default function SidebarWorkSpace({ data, workspaceId }: SidebarWorkSpace
               })}
             </ul>
           </div>
-        ))}
+          );
+        })}
       </div>
 
       <CategoryChannelModal ref={modalCategoryChannelRef} onClose={() => {}} />
 
       <ChannelModal ref={modalChannelRef} onClose={() => {}} />
-
-      <ChannelMemberModal ref={modalMemberRef} />
 
       <WorkspaceSettingsModal
         ref={modalWorkspaceSettingsRef}

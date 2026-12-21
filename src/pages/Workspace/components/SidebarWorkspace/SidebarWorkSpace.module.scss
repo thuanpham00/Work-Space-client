@@ -83,6 +83,7 @@
 }
 
 .swList {
+  margin-top: 5px;
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -102,14 +103,35 @@
   font-size: $font-caption-size;
   line-height: $lh-body;
   border-radius: $radius-sm;
+
+  @include hoverable {
+    color: var(--color-text);
+    background: var(--color-bg-secondary);
+  }
+
+  &:focus-visible {
+    outline: $focus-ring-width solid $focus-ring-color;
+    outline-offset: $focus-ring-offset;
+  }
+}
+
+.swCaret {
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+  transition: transform 0.15s ease;
 }
 
 /* modifier applied as separate class to work with CSS Modules */
 .swCaretOpen {
-  transform: rotate(180deg);
+  transform: rotate(90deg);
 }
 
 .swGroupTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: $weight-label;
   font-size: $font-caption-size;
   line-height: $lh-body;

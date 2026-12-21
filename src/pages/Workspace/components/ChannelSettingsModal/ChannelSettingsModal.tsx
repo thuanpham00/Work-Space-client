@@ -1,10 +1,6 @@
 import { forwardRef, useImperativeHandle, useState } from "react";
 import { App, Button, Input, Menu, type MenuProps, Modal } from "antd";
-import {
-  InfoCircleOutlined,
-  SettingOutlined,
-  TeamOutlined,
-} from "@ant-design/icons";
+import { InfoCircleOutlined, SettingOutlined, TeamOutlined } from "@ant-design/icons";
 import styles from "./ChannelSettingsModal.module.scss";
 import ChannelInfoForm from "./section/ChannelInfoForm";
 import InviteLinkSettings from "./section/InviteLinkSettings";
@@ -28,19 +24,7 @@ interface ChannelSettingsModalProps {
 
 type MenuItem = Required<MenuProps>["items"][number];
 
-/**
- * Menu dựng theo quyền người xem (không phải mảng tĩnh):
- * - "Quyền riêng tư" / "Thông báo": chưa implement → chưa hiện.
- * - "Mời thành viên" / "Link mời": ẩn khi không có quyền (vd kênh riêng tư + MEMBER).
- *   Kênh riêng tư + ADMIN/OWNER vẫn thấy "Link mời" (content hiển thị notice).
- */
-const buildMenuItems = ({
-  canInvite,
-  canViewLink,
-}: {
-  canInvite: boolean;
-  canViewLink: boolean;
-}): MenuItem[] => [
+const buildMenuItems = ({ canViewLink }: { canViewLink: boolean }): MenuItem[] => [
   {
     key: "general",
     label: "Tổng quan",
@@ -53,8 +37,6 @@ const buildMenuItems = ({
     icon: <TeamOutlined />,
     children: [
       { key: "member-list", label: "Danh sách thành viên" },
-      ...(canInvite ? [{ key: "invite", label: "Mời thành viên" }] : []),
-      // MEMBER vẫn xem được link (kênh public) - chỉ tạo/thu hồi mới bị chặn.
       ...(canViewLink ? [{ key: "invite-link", label: "Link mời" }] : []),
     ],
   },
@@ -65,14 +47,11 @@ const buildMenuItems = ({
   },
 ];
 
-/** Tab mặc định an toàn khi key được yêu cầu bị ẩn với người xem hiện tại. */
 const DEFAULT_KEY = "info";
 
-/** Key nào thuộc submenu cấp 1 nào (để auto mở đúng submenu khi deep-link). */
 const PARENT_OF_KEY: Record<string, string | null> = {
   info: "general",
   "member-list": "members",
-  invite: "members",
   "invite-link": "members",
   advanced: null,
 };
@@ -81,15 +60,8 @@ const ChannelSettingsModal = forwardRef<ChannelSettingsModalRef, ChannelSettings
   ({ channelId, channelName = "kênh", onClose }, ref) => {
     const { notification } = App.useApp();
     const accessToken = useUserStore((app) => app.accessToken);
-    const {
-      isAdmin,
-      isPrivate,
-      canInvite,
-      canViewLink,
-      canLeaveChannel,
-      canDeleteChannel,
-    } = useChannelPermissions();
-    const menuItems = buildMenuItems({ canInvite, canViewLink });
+    const { isAdmin, isPrivate, canViewLink, canLeaveChannel, canDeleteChannel } = useChannelPermissions();
+    const menuItems = buildMenuItems({ canViewLink });
     const [open, setOpen] = useState(false);
     const [activeKey, setActiveKey] = useState<string>(DEFAULT_KEY);
     const [openKeys, setOpenKeys] = useState<string[]>(["general"]);
@@ -208,8 +180,8 @@ const ChannelSettingsModal = forwardRef<ChannelSettingsModalRef, ChannelSettings
               <div className={styles.actionInfo}>
                 <h3 className={styles.actionTitle}>Xóa kênh</h3>
                 <p className={styles.actionDesc}>
-                  Kênh sẽ bị đóng và ẩn khỏi workspace. Toàn bộ thành viên mất quyền truy cập
-                  {" "}{channelName}. Hành động này không thể hoàn tác từ giao diện.
+                  Kênh sẽ bị đóng và ẩn khỏi workspace. Toàn bộ thành viên mất quyền truy cập {channelName}.
+                  Hành động này không thể hoàn tác từ giao diện.
                 </p>
               </div>
               <Button danger type="primary" onClick={() => setDeleteModalOpen(true)}>
@@ -225,8 +197,8 @@ const ChannelSettingsModal = forwardRef<ChannelSettingsModalRef, ChannelSettings
               <h3 className={styles.actionTitle}>Rời khỏi kênh</h3>
               <p className={styles.actionDesc}>
                 Bạn sẽ mất quyền truy cập {channelName}
-                {isAdmin ? " và quyền quản trị viên" : ""}. Tin nhắn
-                cũ vẫn được giữ nguyên và bạn có thể được mời lại sau.
+                {isAdmin ? " và quyền quản trị viên" : ""}. Tin nhắn cũ vẫn được giữ nguyên và bạn có thể được
+                mời lại sau.
               </p>
             </div>
             <Button
@@ -333,9 +305,7 @@ const ChannelSettingsModal = forwardRef<ChannelSettingsModalRef, ChannelSettings
           destroyOnClose
         >
           <p className={styles.confirmDesc}>
-            {isAdmin
-              ? "Bạn sẽ rời kênh và mất quyền quản trị viên."
-              : "Bạn sẽ không còn truy cập kênh này."}{" "}
+            {isAdmin ? "Bạn sẽ rời kênh và mất quyền quản trị viên." : "Bạn sẽ không còn truy cập kênh này."}{" "}
             Nhập <strong>{channelName}</strong> để xác nhận.
           </p>
           <Input

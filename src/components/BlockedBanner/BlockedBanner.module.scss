@@ -1,0 +1,49 @@
+@use "../../styles/variables" as *;
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 16px 16px;
+  padding: 10px 14px;
+  border: 1px solid $border-line;
+  border-radius: $radius-sm;
+  background-color: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  font-size: $font-caption-size;
+}
+
+.icon {
+  flex-shrink: 0;
+  color: $pill-dot-rejected;
+}
+
+.text {
+  flex: 1;
+  color: var(--color-text);
+}
+
+.unblockBtn {
+  flex-shrink: 0;
+  background: none;
+  border: 1px solid $border-line;
+  border-radius: $radius-sm;
+  padding: 4px 10px;
+  color: var(--color-text);
+  font-size: $font-caption-size;
+  cursor: pointer;
+  transition:
+    background-color $transition-fast,
+    border-color $transition-fast;
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: $row-hover-bg;
+    }
+  }
+
+  &:focus-visible {
+    outline: $focus-ring-width solid $focus-ring-color;
+    outline-offset: $focus-ring-offset;
+  }
+}

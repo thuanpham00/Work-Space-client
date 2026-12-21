@@ -4,6 +4,31 @@
 $panel-width: 380px;
 
 // ===== Trigger (nút Pin) =====
+// antd Button type="text" mặc định chừa padding ngang lớn → ép về ô vuông 32x32
+// để icon Pin đứng sát các icon khác trong header.
+.swMemberBtn {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-sm !important;
+  color: var(--color-text-secondary) !important;
+
+  svg {
+    display: block;
+  }
+
+  @include hoverable {
+    background: $row-hover-bg !important;
+    color: var(--color-text) !important;
+  }
+
+  @include focus-ring;
+}
+
 .triggerButton {
   @include flex-center;
   position: relative;

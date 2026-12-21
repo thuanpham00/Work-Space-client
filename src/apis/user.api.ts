@@ -5,7 +5,7 @@ import type {
   UpdateUserBodyType,
 } from "../types/auth.type";
 import type { Media } from "../types/media.type";
-import type { Setting, UpdateSettingsBodyType, UserType } from "../types/user.type";
+import type { Setting, UpdateSettingsBodyType, UserRelation, UserType } from "../types/user.type";
 import type { AuthResponse, SuccessResponse } from "../types/utils.type";
 import Http from "../utils/http";
 
@@ -58,5 +58,9 @@ export const userAPI = {
     return Http.get<SuccessResponse<{ user: UserType; channel: { id: string; name: string } }>>(
       `/users/${userId}/status`,
     );
+  },
+
+  getUserRelation: (userId: string) => {
+    return Http.get<SuccessResponse<{ relation: UserRelation }>>(`/users/${userId}/relation`);
   },
 };

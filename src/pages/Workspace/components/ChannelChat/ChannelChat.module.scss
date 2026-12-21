@@ -42,7 +42,37 @@
 .headerRight {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 8px;
+}
+
+// Nút icon trong header dùng antd Button type="text": mặc định antd chừa padding
+// ngang lớn (~15px) → các icon trông xa nhau. Ép về ô vuông 32x32, padding 0.
+.swMemberBtn {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-sm !important;
+  color: var(--color-text-secondary) !important;
+
+  svg {
+    display: block;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-text) !important;
+      background-color: $row-hover-bg !important;
+    }
+  }
+
+  &:focus-visible {
+    outline: $focus-ring-width solid $focus-ring-color;
+    outline-offset: $focus-ring-offset;
+  }
 }
 
 .iconButton {

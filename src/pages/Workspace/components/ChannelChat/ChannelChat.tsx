@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 /* eslint-disable react-hooks/set-state-in-effect */
-import { useEffect, useState } from "react";
-import { Search, Hash, Lock, PanelRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Search, Hash, Lock, PanelRight, UserRoundPlus } from "lucide-react";
 import styles from "./ChannelChat.module.scss";
 import Messages from "../../../../components/Messages/Messages";
 import Composer from "../../../../components/Composer/Composer";
@@ -18,6 +18,8 @@ import useScrollAttachments from "../../../../Hooks/local/useScrollAttachments";
 import type { ChannelPinUpdatedPayload } from "../../../../Hooks/events";
 import PinnedMessages from "../../../../components/PinnedMessages/PinnedMessages";
 import type { Message } from "../../../../types/message.type";
+import { Button, Tooltip } from "antd";
+import ChannelMemberModal, { type ChannelMemberModalRef } from "../ChannelMemberModal/ChannelMemberModal";
 
 export default function ChannelChat() {
   const channelId = useChannelStore((app) => app.channelId);
@@ -26,6 +28,8 @@ export default function ChannelChat() {
   const [showInfoPanel, setShowInfoPanel] = useState(true);
   const [editingMessage, setEditingMessage] = useState<Message | null>(null);
   const [replyTarget, setReplyTarget] = useState<Message | null>(null);
+
+  const modalMemberRef = useRef<ChannelMemberModalRef>(null);
 
   const { data: dataChannel } = useQuery({
     queryKey: ["channelDetail", channelId, accessToken],
@@ -192,6 +196,17 @@ export default function ChannelChat() {
           <span className={styles.headerName}>{dataChannelDetail.name}</span>
         </div>
         <div className={styles.headerRight}>
+          <Tooltip title="Thêm thành viên">
+            <Button
+              type="text"
+              className={styles.swMemberBtn}
+              onClick={() => modalMemberRef.current?.handleOpen()}
+              aria-label="Thêm thành viên"
+            >
+              <UserRoundPlus size={18} />
+            </Button>
+          </Tooltip>
+
           <PinnedMessages channelId={channelId} onJumpToMessage={handleJumpToMessage} />
 
           <div className={styles.searchWrapper}>
@@ -263,6 +278,8 @@ export default function ChannelChat() {
           />
         </div>
       </div>
+
+      <ChannelMemberModal ref={modalMemberRef} />
     </div>
   );
 }

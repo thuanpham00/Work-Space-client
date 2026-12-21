@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Tooltip } from "antd";
-import { Pin, Reply } from "lucide-react";
+import { FileText, Pin, Reply } from "lucide-react";
 import styles from "./MessageItem.module.scss";
 import { formatMessageTimeShort } from "../../utils/utils";
 import type { Message, MessageReaction } from "../../types/message.type";
@@ -32,6 +32,54 @@ function ReactionTooltipContent({ reaction }: { reaction: MessageReaction }) {
       {rest > 0 && <div>+{rest} người khác</div>}
       <div style={{ opacity: 0.7 }}>{reaction.reactedByMe ? "Bấm để bỏ cảm xúc" : "Bấm để thả cảm xúc"}</div>
     </div>
+  );
+}
+
+type ReplyAttachmentItem = { id?: string; fileName: string; fileUrl: string; mimeType: string };
+
+function ReplyPreviewContent({
+  author,
+  text,
+  attachments,
+}: {
+  author: string | null;
+  text: string;
+  attachments: ReplyAttachmentItem[];
+}) {
+  const images = attachments.filter((item) => item.mimeType?.startsWith("image/"));
+  const file = attachments.find((item) => !item.mimeType?.startsWith("image/"));
+  const hasAttachment = images.length > 0 || Boolean(file);
+
+  return (
+    <>
+      <span className={styles.replyPreviewHeader}>
+        <Reply size={12} className={styles.replyPreviewIcon} />
+        {author && <span className={styles.replyPreviewAuthor}>{author}</span>}
+        {text && <span className={styles.replyPreviewText}>{text}</span>}
+      </span>
+      {hasAttachment && (
+        <span className={styles.replyPreviewAttachment}>
+          {images.length > 0 && (
+            <span className={styles.replyPreviewThumbnails}>
+              {images.map((image) => (
+                <img
+                  key={image.id ?? image.fileName}
+                  src={image.fileUrl}
+                  alt={image.fileName}
+                  className={styles.replyPreviewThumbnail}
+                />
+              ))}
+            </span>
+          )}
+          {file && (
+            <>
+              <FileText size={14} className={styles.replyPreviewFileIcon} />
+              <span className={styles.replyPreviewFileName}>{file.fileName}</span>
+            </>
+          )}
+        </span>
+      )}
+    </>
   );
 }
 
@@ -85,10 +133,16 @@ export default function MessageItem({
         "Người dùng"
     : null;
 
-  const replyPreviewText =
-    msg.replyTo && !msg.replyTo.deletedAt && msg.replyTo.content
-      ? msg.replyTo.content.trim() || "[Tệp đính kèm]"
-      : "Tin nhắn gốc đã bị xóa";
+  // Đính kèm của tin gốc: ảnh → thumbnail, file → tên file.
+  const replyAttachments = msg.replyTo?.attachments ?? [];
+  const hasReplyAttachment = replyAttachments.length > 0;
+  const replyPreviewText = msg.replyTo
+    ? msg.replyTo.deletedAt
+      ? "Tin nhắn gốc đã bị xóa"
+      : msg.replyTo.content?.trim() || (hasReplyAttachment ? "" : "[Tệp đính kèm]")
+    : msg.replyToId
+      ? "Tin nhắn gốc đã bị xóa"
+      : "";
   const hasReplyPreview = !isRecalled && Boolean(msg.replyTo || msg.replyToId);
 
   const handleReact = (emoji: EmojiType) => onReact(msg.id, emoji);
@@ -132,31 +186,57 @@ export default function MessageItem({
           <div className={styles.recalled}>Tin nhắn đã được thu hồi</div>
         ) : (
           <>
-            {hasReplyPreview && (
-              <div
-                className={`${styles.replyPreview} ${
-                  replyPreviewText === "Tin nhắn gốc đã bị xóa" ? styles.replyPreviewDeleted : ""
-                }`}
-                title={replyPreviewAuthor ? `${replyPreviewAuthor}: ${replyPreviewText}` : replyPreviewText}
-              >
-                <Reply size={12} className={styles.replyPreviewIcon} />
-                {replyPreviewAuthor && (
-                  <span className={styles.replyPreviewAuthor}>{replyPreviewAuthor}</span>
-                )}
-                <span className={styles.replyPreviewText}>{replyPreviewText}</span>
-              </div>
-            )}
-
-            {msg.content && (
-              <div
-                className={styles.text}
-                style={{
-                  backgroundColor: isMe ? accentDM : "var(--color-bg-secondary)",
-                  display: "inline-block",
-                }}
-              >
-                {msg.content}
-              </div>
+            {msg.content ? (
+              hasReplyPreview ? (
+                <div
+                  className={`${styles.contentBubble} ${isMe ? styles.bubbleMine : ""}`}
+                  style={{ backgroundColor: isMe ? accentDM : "var(--color-bg-secondary)" }}
+                >
+                  <div
+                    className={`${styles.replyPreview} ${isMe ? styles.replyPreviewOnAccent : ""} ${
+                      replyPreviewText === "Tin nhắn gốc đã bị xóa" ? ` ${styles.replyPreviewDeleted}` : ""
+                    }`}
+                    title={
+                      replyPreviewAuthor
+                        ? `${replyPreviewAuthor}${replyPreviewText ? `: ${replyPreviewText}` : ""}`
+                        : replyPreviewText
+                    }
+                  >
+                    <ReplyPreviewContent
+                      author={replyPreviewAuthor}
+                      text={replyPreviewText}
+                      attachments={msg.replyTo?.deletedAt ? [] : replyAttachments}
+                    />
+                  </div>
+                  <span className={styles.textContent}>{msg.content}</span>
+                </div>
+              ) : (
+                <div
+                  className={`${styles.text} ${isMe ? styles.bubbleMine : ""}`}
+                  style={{ backgroundColor: isMe ? accentDM : "var(--color-bg-secondary)" }}
+                >
+                  {msg.content}
+                </div>
+              )
+            ) : (
+              hasReplyPreview && (
+                <div
+                  className={`${styles.replyPreview} ${styles.replyPreviewStandalone} ${
+                    replyPreviewText === "Tin nhắn gốc đã bị xóa" ? ` ${styles.replyPreviewDeleted}` : ""
+                  }`}
+                  title={
+                      replyPreviewAuthor
+                        ? `${replyPreviewAuthor}${replyPreviewText ? `: ${replyPreviewText}` : ""}`
+                        : replyPreviewText
+                    }
+                >
+                  <ReplyPreviewContent
+                    author={replyPreviewAuthor}
+                    text={replyPreviewText}
+                    attachments={msg.replyTo?.deletedAt ? [] : replyAttachments}
+                  />
+                </div>
+              )
             )}
 
             {hasAttachments && <MessageAttachments attachments={msg.attachments} />}

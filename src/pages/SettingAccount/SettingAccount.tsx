@@ -5,6 +5,7 @@ import { useState } from "react";
 import ChangePasswordPage from "./Components/ChangePasswordPage";
 import SettingDisplayPage from "./Components/SettingDisplayPage";
 import InfoUserPage from "./Components/InfoUserPage";
+import BlockedUsersPage from "./Components/BlockedUsersPage";
 import { useQuery } from "react-query";
 import { userAPI } from "../../apis/user.api";
 import { useUserStore } from "../../store/userStore";
@@ -29,6 +30,10 @@ const items: MenuItem[] = [
       {
         key: "setting",
         label: "Quyền riêng tư & hiển thị",
+      },
+      {
+        key: "blocked",
+        label: "Danh sách chặn",
       },
     ],
   },
@@ -67,6 +72,10 @@ export default function SettingAccount() {
         setActiveKey("setting");
         break;
 
+      case "blocked":
+        setActiveKey("blocked");
+        break;
+
       case "info":
         setActiveKey("info");
         break;
@@ -79,6 +88,8 @@ export default function SettingAccount() {
         return <ChangePasswordPage />;
       case "setting":
         return <SettingDisplayPage settings={settings as Setting} />;
+      case "blocked":
+        return <BlockedUsersPage />;
       case "info":
         return <InfoUserPage infoUser={infoUser as UserType} />;
     }

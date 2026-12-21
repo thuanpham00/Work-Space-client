@@ -135,22 +135,61 @@
   max-width: 65ch;
 }
 
-// Preview tin gốc của tin nhắn reply (dòng nhỏ phía trên nội dung).
-// Là một khối "trích dẫn" riêng: nền nhạt + viền trái accent để tách hẳn khỏi bubble nội dung.
+.textContent {
+  display: block;
+}
+
+// Bubble chung khi tin có reply: nền/bo góc nằm ở wrapper, preview + nội dung nằm bên trong.
+.contentBubble {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 65ch;
+  padding: $spacing-sm;
+  border-radius: $radius-md;
+
+  font-size: $font-caption-size;
+  line-height: $lh-body;
+  color: var(--color-text);
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+// Preview tin gốc nằm TRONG bubble nội dung: không nền riêng, chỉ viền trái accent,
+// tên màu primary, chữ trích dẫn mờ hơn. Không dùng opacity (làm mờ cả viền/icon).
 .replyPreview {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 65ch;
-  margin-bottom: 2px;
-  padding: 2px $spacing-sm;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 4px 2px $spacing-sm;
   border-left: 3px solid var(--color-primary);
-  border-radius: $radius-sm;
-  background-color: var(--color-bg-secondary);
+  border-radius: 2px;
   font-size: $font-caption-small-size;
   line-height: $lh-body;
   color: var(--color-text-secondary);
-  // Không dùng opacity: làm mờ cả icon/viền và khó đọc trên nền tối.
+}
+
+// Dòng 1: icon + tên người gửi + nội dung text (cạnh tên).
+.replyPreviewHeader {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+// Trường hợp tin reply chỉ có ảnh/file (không có content): preview đứng riêng,
+// cần nền nhẹ để vẫn là một khối trích dẫn rõ ràng phía trên attachment.
+.replyPreviewStandalone {
+  max-width: 65ch;
+  margin-bottom: 2px;
+  padding: 4px $spacing-sm;
+  border-radius: $radius-sm;
+  background-color: var(--color-bg-secondary);
 }
 
 .replyPreviewIcon {
@@ -161,7 +200,7 @@
 .replyPreviewAuthor {
   flex-shrink: 0;
   font-weight: $weight-label;
-  color: var(--color-text);
+  color: var(--color-primary);
 }
 
 .replyPreviewText {
@@ -170,6 +209,45 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   font-style: normal;
+  color: var(--color-text-secondary);
+}
+
+// Preview đính kèm của tin gốc: ảnh nhỏ dạng thumbnail, file thì hiện icon + tên.
+.replyPreviewAttachment {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.replyPreviewThumbnails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.replyPreviewThumbnail {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: $radius-sm;
+  object-fit: contain;
+}
+
+.replyPreviewFileIcon {
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+
+.replyPreviewFileName {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--color-text-secondary);
 }
 
 // Tin gốc đã thu hồi → viền trung tính, chữ nghiêng, tên nhạt hơn.
@@ -186,6 +264,35 @@
 
   .replyPreviewText {
     font-style: italic;
+  }
+}
+
+// Tin thường phía mình (không có reply): nền cam + chữ trắng, kể cả light mode.
+.text.bubbleMine {
+  color: #fff;
+}
+
+// Nền cam (tin có reply): chữ luôn trắng trên nền accent (kể cả light mode),
+// viền trái trắng mờ để không bị chìm vào nền.
+.contentBubble.bubbleMine {
+  color: #fff;
+
+  .replyPreview.replyPreviewOnAccent {
+    border-left-color: rgba(255, 255, 255, 0.9);
+
+    .replyPreviewIcon,
+    .replyPreviewAuthor {
+      color: #fff;
+    }
+
+    .replyPreviewText {
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    .replyPreviewFileIcon,
+    .replyPreviewFileName {
+      color: rgba(255, 255, 255, 0.92);
+    }
   }
 }
 

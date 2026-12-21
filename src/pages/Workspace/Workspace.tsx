@@ -117,7 +117,7 @@ export default function WorkspacePage() {
       <div className={styles.workSpace}>
         <div className={styles.workSpaceSidebar}>
           {dataWorkspaceDetail && id ? (
-            <SidebarWorkSpace data={dataWorkspaceDetail} workspaceId={id} />
+            <SidebarWorkSpace key={id} data={dataWorkspaceDetail} workspaceId={id} />
           ) : (
             <Loading tip="Đang tải..." size="default" />
           )}

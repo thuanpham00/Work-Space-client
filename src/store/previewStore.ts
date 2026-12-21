@@ -4,6 +4,8 @@ import type { LastMessageType, Message } from "../types/message.type";
 type PreviewStoreType = {
   previewByChannelId: Map<string, LastMessageType>;
   setPreviewFromMessage: (message: Message) => void;
+  /** Xóa cuộc trò chuyện: bỏ preview cũ để sidebar không hiện lại tin đã ẩn. */
+  clearPreview: (channelId: string) => void;
 };
 
 export const usePreviewStore = create<PreviewStoreType>((set) => ({
@@ -51,6 +53,15 @@ export const usePreviewStore = create<PreviewStoreType>((set) => ({
 
       const next = new Map(state.previewByChannelId);
       next.set(channelId, preview);
+      return { previewByChannelId: next };
+    });
+  },
+
+  clearPreview: (channelId: string) => {
+    set((state) => {
+      if (!state.previewByChannelId.has(channelId)) return state;
+      const next = new Map(state.previewByChannelId);
+      next.delete(channelId);
       return { previewByChannelId: next };
     });
   },

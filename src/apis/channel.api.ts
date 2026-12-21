@@ -222,6 +222,13 @@ export const channelApi = {
     );
   },
 
+  /** Xóa cuộc trò chuyện phía mình (kiểu WhatsApp) - người kia vẫn giữ lịch sử. */
+  clearConversation: (channelId: string) => {
+    return Http.delete<SuccessResponse<{ clearedUpToMessageId: string | null; clearedAt: string | null }>>(
+      `/channels/${channelId}/messages`,
+    );
+  },
+
   /** Chỉnh sửa tin nhắn của chính mình. */
   editMessage: (channelId: string, messageId: string, content: string) => {
     return Http.patch<SuccessResponse<{ messageId: string; content: string; updatedAt: string }>>(

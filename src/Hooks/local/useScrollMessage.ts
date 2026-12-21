@@ -7,10 +7,16 @@ import { useQuery } from "react-query";
 import { useChannelStore } from "../../store/channelStore";
 import { useUserStore } from "../../store/userStore";
 import { channelApi } from "../../apis/channel.api";
+import { useConversationStore } from "../../store/conversationStore";
 
 export default function useScrollMessage() {
   const channelId = useChannelStore((app) => app.channelId);
   const token = useUserStore((app) => app.accessToken);
+  // Mốc "đã xóa" của channel đang mở (từ chính tab này hoặc socket `channel_cleared` của tab khác).
+  const clearedUpTo = useConversationStore((app) =>
+    channelId ? (app.clearedUpToByChannelId.get(channelId) ?? null) : null,
+  );
+  const isCleared = useConversationStore((app) => (channelId ? app.clearedUpToByChannelId.has(channelId) : false));
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [query, setQuery] = useState<QueryBase>({
@@ -54,6 +60,24 @@ export default function useScrollMessage() {
       });
     }
   };
+
+  /**
+   * Có mốc xóa mới cho channel đang mở.
+   *
+   * Chỉ LỌC danh sách, KHÔNG reset pagination/query:
+   * - Server đã lọc mọi trang theo mốc → giữ pagination cũ vẫn đúng, load-more hoạt động.
+   * - Reset `totalPages` về 0 sẽ làm `hasLoadedAllMessages` sai → HeadChat biến mất khi có
+   *   tin mới qua socket, và `fetchConversationDataMore` không load thêm được trang cũ.
+   * - Không `setMessages([])` trắng vì tin mới có thể vừa tới qua socket đúng lúc mutation
+   *   đang chạy → lọc theo mốc `id <= clearedUpTo` (mốc null = lúc xóa channel rỗng).
+   */
+  useEffect(() => {
+    if (!isCleared) return;
+
+    if (clearedUpTo !== null) {
+      setMessages((prev) => prev.filter((msg) => BigInt(msg.id) > BigInt(clearedUpTo))); // lọc những tin nhắn cũ hơn mốc đã xóa
+    }
+  }, [isCleared, clearedUpTo]);
 
   const scrollToBottom = () => {
     const scrollableDiv = document.getElementById("messagesScrollableDiv");

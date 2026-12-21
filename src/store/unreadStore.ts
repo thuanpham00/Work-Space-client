@@ -8,6 +8,8 @@ type UnreadStoreType = {
   loadDataUnreadChannel: (data: ChannelUnread[]) => void;
   markUnread: (payload: ChannelUnreadPayload) => void;
   markReadOptimistic: (channelId: string, messageId?: string | null) => void;
+  /** Xóa cuộc trò chuyện: badge về 0 + chặn socket cũ hiện lại unread. */
+  clearChannelUnread: (channelId: string, clearedUpToMessageId?: string | null) => void;
   byChannelId: Map<string, ChannelUnread>;
   countUnreadWorkspace: Map<string, number>;
   countUnreadChannelDM: number;
@@ -153,6 +155,29 @@ export const useUnreadStore = create<UnreadStoreType>((set) => ({
         count: 0,
         unread: false,
       });
+
+      return {
+        byChannelId: next,
+        countUnreadChannelDM: getCountUnreadChannelDM(next),
+        countUnreadWorkspace: getCountUnreadWorkspace(next),
+        lastReadMap: nextLastReadMap,
+      };
+    });
+  },
+
+  clearChannelUnread: (channelId: string, clearedUpToMessageId?: string | null) => {
+    set((state) => {
+      const nextLastReadMap = new Map(state.lastReadMap);
+      if (clearedUpToMessageId) {
+        // Socket tin cũ (id <= mốc) tới muộn sẽ bị markUnread chặn lại.
+        nextLastReadMap.set(channelId, clearedUpToMessageId);
+      }
+
+      const prev = state.byChannelId.get(channelId);
+      if (!prev) return { ...state, lastReadMap: nextLastReadMap };
+
+      const next = new Map(state.byChannelId);
+      next.set(channelId, { ...prev, count: 0, unread: false });
 
       return {
         byChannelId: next,

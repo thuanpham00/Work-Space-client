@@ -1,0 +1,69 @@
+@use "../../../styles/variables" as *;
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+  height: 100%;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-md;
+  flex-wrap: wrap;
+}
+
+.title {
+  margin: 0;
+  font-size: $font-h3-size;
+  color: var(--color-text);
+}
+
+.center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 0;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-md;
+  padding: 64px 0;
+}
+
+.emptyIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+}
+
+.emptyText {
+  font-size: $font-body-size;
+  color: var(--color-text-secondary);
+}
+
+.list {
+  background: var(--color-bg-secondary);
+  border: 1px solid $border-line;
+  border-radius: $radius-md;
+  padding: 0 $spacing-md;
+}
+
+.desc {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-secondary);
+  font-size: $font-caption-size;
+}

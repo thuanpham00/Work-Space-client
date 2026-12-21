@@ -99,7 +99,7 @@ export default function InfoUser({
         isFetchingMore={isFetchingMore}
       />
 
-      <PrivacySection />
+      <PrivacySection channelDMDetail={channelDMDetail} />
 
       <ProfileModal ref={modalRef} backgroundUrlDM={backgroundUrlDM} accentDM={accentDM} />
     </aside>

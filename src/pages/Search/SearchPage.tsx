@@ -8,7 +8,7 @@ import { useDebounce } from "../../Hooks/useDebounce";
 import { PAGE } from "../../constants/config";
 import type { SearchItem, SearchQuery } from "../../types/search.type";
 import styles from "./SearchPage.module.scss";
-import { ProfileModal, type ProfileModalRef } from "../Friend/components/ProfileModal/ProfileModal";
+import { ProfileModal, type ProfileModalRef } from "../friend/components/ProfileModal/ProfileModal";
 import {
   ChannelProfileModal,
   type ChannelProfileModalRef,
