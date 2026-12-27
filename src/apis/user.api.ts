@@ -5,7 +5,7 @@ import type {
   UpdateUserBodyType,
 } from "../types/auth.type";
 import type { Media } from "../types/media.type";
-import type { Setting, UpdateSettingsBodyType, UserRelation, UserType } from "../types/user.type";
+import type { Setting, UpdateSettingsBodyType, UserRelation, UserType, MutualResponse } from "../types/user.type";
 import type { AuthResponse, SuccessResponse } from "../types/utils.type";
 import Http from "../utils/http";
 
@@ -55,12 +55,19 @@ export const userAPI = {
   },
 
   infoUserStatus: (userId: string) => {
-    return Http.get<SuccessResponse<{ user: UserType; channel: { id: string; name: string } }>>(
+    return Http.get<SuccessResponse<{ user: UserType; channel: { id: string; name: string } | null }>>(
       `/users/${userId}/status`,
     );
   },
 
   getUserRelation: (userId: string) => {
     return Http.get<SuccessResponse<{ relation: UserRelation }>>(`/users/${userId}/relation`);
+  },
+
+  /** 1 API cho cả "Bạn chung" lẫn "Máy chủ chung". */
+  getMutual: (userId: string) => {
+    return Http.get<SuccessResponse<MutualResponse>>(`/users/${userId}/mutual`, {
+      silentOnError: true,
+    });
   },
 };

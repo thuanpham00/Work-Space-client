@@ -73,6 +73,8 @@ export function useSocketChannel() {
       queryClient.invalidateQueries({ queryKey: ["workspace-categories", workspaceId] });
       queryClient.invalidateQueries({ queryKey: ["workspaceMembersTree", workspaceId] });
       queryClient.invalidateQueries({ queryKey: ["unreadChannel", accessToken] });
+      // Thành viên workspace đổi → danh sách máy chủ chung đổi.
+      queryClient.invalidateQueries({ queryKey: ["mutual"] });
     };
 
     /**
@@ -422,6 +424,7 @@ export function useSocketChannel() {
       queryClient.invalidateQueries({ queryKey: ["workspaceList", accessToken] });
       queryClient.invalidateQueries({ queryKey: ["workspace", data.workspaceId] });
       queryClient.invalidateQueries({ queryKey: ["unreadChannel", accessToken] });
+      queryClient.invalidateQueries({ queryKey: ["mutual"] });
 
       if (data.closedById !== currentUserId) {
         notification.warning({

@@ -121,8 +121,17 @@
   margin-top: 2px;
 }
 
-.addFriendButton {
-  > span {
-    font-size: $font-caption-size !important;
-  }
+.pendingIcon {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  width: 22px;
+  border-radius: $radius-full;
+  color: $surface-inverse-text;
+  background-color: var(--color-primary);
+  pointer-events: none;
 }

@@ -1,0 +1,213 @@
+@use "../../styles/variables" as *;
+@use "../../styles/mixins" as *;
+
+.forwardModal {
+  :global(.ant-modal-content) {
+    padding: 0 !important;
+    overflow: hidden;
+    border-radius: $radius-lg !important;
+    background-color: var(--color-bg);
+  }
+
+  :global(.ant-modal-close) {
+    top: 4px;
+    right: 4px;
+    width: 26px;
+    height: 26px;
+    border-radius: $radius-full;
+    transition: background-color $transition-fast;
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: $hover-bg-strong;
+      }
+    }
+  }
+}
+
+.modalBody {
+  display: flex;
+  flex-direction: column;
+  max-height: 76vh;
+  overflow-y: auto;
+  background-color: var(--color-bg);
+  @include custom-scrollbar;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: $spacing-xs;
+  padding: 8px 10px 0;
+  color: var(--color-text);
+  font-size: $font-h3-size;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.preview {
+  margin: 0 10px;
+  padding: 4px 8px;
+  border-left: 3px solid var(--color-primary);
+  border-radius: $radius-sm;
+  background-color: var(--color-bg-secondary);
+  flex-shrink: 0;
+}
+
+.previewSender {
+  color: var(--color-text-secondary);
+  font-size: $font-caption-small-size;
+  font-weight: 600;
+  margin-bottom: 1px;
+}
+
+.previewContent {
+  color: var(--color-text);
+  font-size: $font-caption-size;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.previewImages {
+  display: flex;
+  flex-direction: row;
+  gap: $spacing-xs;
+  margin-top: $spacing-xs;
+  overflow-x: auto;
+  @include custom-scrollbar;
+}
+
+.previewImage {
+  width: 56px;
+  height: 56px;
+  flex: 0 0 56px;
+  object-fit: cover;
+  border-radius: $radius-sm;
+  background-color: var(--color-bg);
+  display: block;
+}
+
+.section {
+  padding: 0 10px;
+  flex-shrink: 0;
+}
+
+.section:first-of-type {
+  margin-top: $spacing-sm;
+}
+
+.section + .section {
+  margin-top: $spacing-md;
+}
+
+.sectionTitle {
+  color: var(--color-text-secondary);
+  font-size: $font-caption-small-size;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 8px 0;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow: visible;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 3px 4px;
+  border: none;
+  border-radius: $radius-sm;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color $transition-fast;
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background-color: $hover-bg-strong;
+    }
+  }
+
+  &:focus-visible {
+    outline: $focus-ring-width solid $focus-ring-color;
+    outline-offset: $focus-ring-offset;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}
+
+.avatar {
+  flex-shrink: 0;
+}
+
+.channelIcon {
+  @include flex-center;
+  width: 32px;
+  height: 32px;
+  border-radius: $radius-sm;
+  background-color: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+.itemText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.itemName {
+  color: var(--color-text);
+  font-size: $font-caption-size;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.itemSub {
+  color: var(--color-text-secondary);
+  font-size: $font-caption-small-size;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspaceBadge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 1px 7px;
+  border-radius: $radius-full;
+  background-color: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  font-size: $font-caption-small-size;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty {
+  padding: $spacing-sm;
+  color: var(--color-text-secondary);
+  font-size: $font-caption-size;
+  text-align: center;
+}

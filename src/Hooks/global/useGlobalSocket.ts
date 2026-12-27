@@ -4,6 +4,7 @@ import { useSocketUnread } from "./useSocketUnread";
 import { useLoadUnreadChannels } from "../local/useLoadUnreadChannels";
 import { useSocketMessage } from "./useSocketMessage";
 import { useSocketFriend } from "./useSocketFriend";
+import { useSocketDMRequest } from "./useSocketDMRequest";
 
 /**
  * Một đầu mối duy nhất cho mọi socket global (không phụ thuộc channelId).
@@ -14,6 +15,7 @@ import { useSocketFriend } from "./useSocketFriend";
  * - `useLoadUnreadChannels`: fetch HTTP unreadChannel (không phải socket)
  * - `useSocketMessage`     : receive_message_global
  * - `useSocketFriend`      : friend_request_* / friend_request_resolved
+ * - `useSocketDMRequest`   : dm_request_received / dm_request_resolved
  *
  * Ngoại lệ có lý do, KHÔNG gom vào đây:
  * - `useChannelSocket` (room theo channelId, join/leave + mark_read throttle)
@@ -28,4 +30,5 @@ export function useGlobalSocket() {
   useLoadUnreadChannels();
   useSocketMessage();
   useSocketFriend();
+  useSocketDMRequest();
 }

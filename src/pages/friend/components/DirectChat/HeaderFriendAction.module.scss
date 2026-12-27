@@ -1,0 +1,26 @@
+@use "../../../../styles/variables" as *;
+@use "../../../../styles/mixins" as *;
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+}
+
+.actionBtn {
+  margin-left: 8px;
+  height: 26px !important;
+  padding: 0 10px !important;
+  font-size: $font-caption-small-size !important;
+  border-radius: $radius-sm !important;
+  color: var(--color-primary) !important;
+  border-color: var(--color-primary) !important;
+  background-color: transparent !important;
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: $row-hover-bg !important;
+    }
+  }
+}

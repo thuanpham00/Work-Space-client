@@ -1,0 +1,43 @@
+@use "../../../../styles/variables" as *;
+
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: $spacing-xs $spacing-md;
+  border-radius: $radius-md;
+  background-color: var(--color-bg-secondary);
+  border: 1px solid var(--color-primary);
+  flex-wrap: wrap;
+}
+
+.bannerInfo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-primary);
+  min-width: 0;
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+.bannerTitle {
+  color: var(--color-text);
+  font-size: $font-caption-size;
+  font-weight: 600;
+}
+
+.bannerSub {
+  color: var(--color-text-secondary);
+  font-size: $font-caption-small-size;
+}
+
+.bannerActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

@@ -1,62 +1,34 @@
-# Tin nhắn chờ - Phase 3: UI tab trong Friends (Channel → Member → Tin nhắn)
+# Phase 3: Nhãn "Chờ" & banner action trong Tin nhắn trực tiếp
 
-> Repo: `client`. Kết quả: trong trang Friends có tab "Tin nhắn chờ", mở ra xem theo 3 cấp
-> Channel → Member → Tin nhắn, có accept/decline.
+## 1. Sidebar (`SidebarFriend.tsx`)
 
----
+- **Hai nguồn dữ liệu độc lập**:
+  - Tab **"Tất cả" / "Đã gửi yêu cầu" / "Chờ xác nhận"** (`StatusUsers.tsx`) đọc `GET /friends` (bảng `Friend`) → phân biệt theo `Friend.status`.
+  - **Sidebar "Tin nhắn trực tiếp"** + tab **"Online"** đọc `GET /friends/channels` → **chỉ trả DM có ít nhất 1 tin nhắn thực** (không CONFIG, chưa xoá) & `≠ DECLINED`, **không yêu cầu `Friend = ACCEPTED`**: A (`NONE`) thấy channelDM sau khi gửi tin, B (`PENDING`) thấy tin nhắn chờ với **icon `Inbox`** (tooltip "Tin nhắn chờ") + `PendingRequestBanner` (Chấp nhận / Từ chối / Chặn). Chưa gửi tin → chưa có channel → không hiện ở cả 2 bên.
+- Nút kết bạn trên header `DirectChat` (`HeaderFriendAction`) dùng chung cache `["infoUser", userId]` (`userAPI.infoUserStatus`) để phân biệt chiều (vì `getUserRelation` trả `REQUEST_PENDING` cho cả 2 chiều):
+  - `REQUEST_RECEIVED` → **Chấp nhận / Từ chối**
+  - `REQUEST_SENT` → **Hủy lời mời**
+  - `ACCEPTED` → ẩn; `STRANGER` → **Kết bạn**.
+- **Tạo channel:** chỉ khi gửi **tin nhắn đầu tiên** (`send_message` + `target_user_id` → server `getOrCreateDM` + `ensureDMRequestOnSend`). `POST /channels/dm` chỉ tìm DM đã có tin, trả `null` nếu chưa; client mở khung chat ảo (`draftTargetUserId`) rồi ack `channelId` thật khi gửi tin đầu. `receive_message_global` + `dm_request_received` (emit cả 2 chiều) refresh `friendsChannels` → cả A lẫn B thấy DM (B kèm icon "Chờ").
+- Không còn `modeListFriend.pending`, nút `ArrowLeft`, hay tab riêng.
 
-## 1. Bố cục 3 cấp
+## 2. Khung chat (`DirectChat.tsx` + `PendingRequestBanner.tsx`)
 
-Tab nằm trong vùng list của `FriendPage` (cạnh "Danh sách bạn bè"). Khuyến nghị 3 cột trong 1 panel:
+- Khi DM đang `PENDING` phía mình → **thay `Composer` bằng `PendingRequestBanner`** (chưa được nhắn cho tới khi chấp nhận):
+  - **Chấp nhận**: `POST /channels/:channelId/request/accept` → `ACCEPTED`; socket `dm_request_resolved` invalidate `friendsChannels` → nhãn "Chờ" & banner mất, composer hiện ra.
+  - **Từ chối**: `POST /channels/:channelId/request/decline` → `DECLINED`; về `modeListFriend.list`.
+  - **Chặn** (Popconfirm): `POST /friends/block` → về `modeListFriend.list`; socket `friend_blocked` đồng bộ.
+- Không invalidate tay: cả 3 action đều có socket đồng bộ sẵn.
 
-```
-┌──────────────┬──────────────┬──────────────────────────────┐
-│ Channel chờ  │ Member       │ Tin nhắn                     │
-│ (list)       │ (người gửi)  │ (nội dung + Accept/Decline)   │
-├──────────────┼──────────────┼──────────────────────────────┤
-│ • Admin ...  │ avatar Admin │ Admin: hello                 │
-│ • Hoàng ...  │ @admin       │ Admin: bạn còn đó không      │
-│              │              │ [Chấp nhận] [Từ chối]        │
-└──────────────┴──────────────┴──────────────────────────────┘
-```
+## 3. State
 
-- Cột 1: mỗi request = 1 DM channel đang chờ, hiện avatar + tên người gửi + tin cuối + thời gian + chấm chưa đọc.
-- Cột 2: info người gửi (chỉ 1 người trong DM) + nút "Xem profile".
-- Cột 3: toàn bộ tin trong request (dùng lại `Messages` component ở chế độ readonly? hoặc list đơn giản), cuối có 2 nút.
-- Mobile: chuyển thành drill-down 3 màn (list → member → message) thay vì 3 cột.
+- `channelStore.ts`: `modeListFriend = "list" | "chat"` (bỏ `"pending"`).
+- Không `requestStore`, không query `dmRequests` ở client, không mockData.
 
-## 2. Dữ liệu
+## 4. Định nghĩa hoàn thành
 
-- API list trả mỗi request kèm `sender`, `lastMessage`, `unread`.
-- Chọn request → gọi `GET /channels/:channelId/messages` (dùng lại API messages của DM, người nhận đang PENDING vẫn đọc được trong request context) hoặc API chi tiết request trả kèm messages.
-- Accept/decline → remove khỏi list, chọn item kế tiếp.
-
-## 3. Route/state
-
-- Có thể dùng query `?tab=requests&channel=<id>` để deep-link (giống feature forward dùng `?channel=`).
-- Tab mặc định không đổi khi user đang chọn bạn bè bình thường.
-
-## 4. Component
-
-```
-src/pages/Friend/components/PendingRequests/
-  PendingRequests.tsx
-  PendingRequestList.tsx
-  PendingRequestDetail.tsx
-  PendingRequests.module.scss
-```
-
-## 5. Empty / loading
-
-- Không có request: `Empty` "Không có tin nhắn chờ".
-- Loading: `Loading`.
-- Lỗi: retry button.
-
-## 6. Định nghĩa hoàn thành
-
-- [ ] Tab hiện trong Friends, badge đúng.
-- [ ] Click request → xem đủ tin + thông tin người gửi.
-- [ ] Accept → DM xuất hiện ở sidebar chính, request mất khỏi tab, tự chọn item kế tiếp.
-- [ ] Decline → mất khỏi tab, không báo cho người gửi chi tiết.
-- [ ] Responsive: 3 cột desktop, drill-down mobile.
-- [ ] eslint + tsc pass.
+- [x] Icon "Tin nhắn chờ" trên DM `PENDING` trong `Tin nhắn trực tiếp`.
+- [x] Nút "Kết bạn" / "Hủy lời mời" cạnh tên trên header chat.
+- [x] Banner Chấp nhận / Từ chối / Chặn trong khung chat.
+- [x] Nút "Thêm bạn" sau khi chấp nhận (chưa kết bạn).
+- [x] `tsc` + `eslint` pass.

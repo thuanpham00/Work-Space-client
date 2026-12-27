@@ -37,8 +37,9 @@ export default function InfoUser({
 }: InfoUserProps) {
   const modalRef = useRef<ProfileModalRef>(null);
   const userId = useUserStore((app) => app.user?.id);
-  const nickName = channelDMDetail.nicknames.filter((nickname) => nickname.userId !== userId)[0]?.nickname;
-  const infoReceiver = channelDMDetail.members?.find((member) => member.userId !== userId);
+  const nickName = channelDMDetail?.nicknames
+    ?.filter((nickname) => nickname.userId !== userId)[0]?.nickname;
+  const infoReceiver = channelDMDetail?.members?.find((member) => member.userId !== userId);
   const displayName = nickName || infoReceiver?.fullName;
 
   const bannerStyle = useMemo(() => {

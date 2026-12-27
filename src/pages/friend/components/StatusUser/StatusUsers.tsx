@@ -217,12 +217,14 @@ export default function StatusUsers() {
   const debouncedSearch = useDebounce(search, 500);
 
   // đưa các biến type, accessToken, debouncedSearch vào queryKey để khi các biến này thay đổi thì query sẽ được gọi lại // như dependencies của useEffect
+  // Tab "Tất cả" (ACCEPTED) lấy từ bảng Friend (/friends) → hiện đủ bạn bè dù chưa có tin.
+  // Tab "Online" và sidebar "Tin nhắn trực tiếp" vẫn lấy /friends/channels (chỉ DM có tin).
   const { data: dataFriendStatus, isLoading: isLoadingFriendStatus } = useQuery({
     queryKey: ["friends", type, accessToken, debouncedSearch],
     queryFn: () => friendApi.getStatusFriends({ status: type, search: debouncedSearch }),
     staleTime: 1000 * 60 * 15, // 15 minutes
     keepPreviousData: true,
-    enabled: Boolean(accessToken) && type !== StatusRequest.ONLINE && type !== StatusRequest.ACCEPTED,
+    enabled: Boolean(accessToken) && type !== StatusRequest.ONLINE,
   });
 
   const { data: dataChannelsFriends, isLoading: isLoadingChannelsFriends } = useQuery({
@@ -288,11 +290,12 @@ export default function StatusUsers() {
         children: (
           <FriendStatusPanel
             status={StatusRequest.ACCEPTED}
-            channelsFriends={channelsFriendsData}
-            type={"channelFriends"}
-            isLoading={isLoadingChannelsFriends}
+            friends={friendsData}
+            type={"statusFriends"}
+            isLoading={isLoadingFriendStatus}
             search={search}
             onSearchChange={setSearch}
+            onUserClick={handleUserClick}
           />
         ),
       },

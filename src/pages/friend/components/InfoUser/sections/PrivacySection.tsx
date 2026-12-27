@@ -77,18 +77,19 @@ const PrivacySection = ({ channelDMDetail }: { channelDMDetail: Channel }) => {
         }
       />
 
-      {isBlockedByMe ? (
+      {/* Mình chặn họ → cho bỏ chặn. Họ chặn mình → ẩn hẳn item (không lộ qua disabled). */}
+      {isBlockedByMe && (
         <MenuItemSetting
           icon={<Ban size={18} />}
           label="Bỏ chặn người dùng"
           onClick={() => confirmUnblock(targetName)}
         />
-      ) : (
+      )}
+      {!isBlockedByMe && !isBlockedMe && (
         <MenuItemSetting
           icon={<Ban size={18} />}
           label="Chặn người dùng này"
           danger
-          disabled={isBlockedMe}
           onClick={() => confirmBlock(targetName)}
         />
       )}

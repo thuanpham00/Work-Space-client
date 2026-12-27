@@ -14,6 +14,10 @@ import UploadMultipleFile from "../UploadMultipleFile/UploadMultipleFile";
 
 interface ComposerProps {
   channelId: string;
+  /** User đích của DM chưa có channel (tin đầu tiên sẽ tạo channel). */
+  targetUserId?: string;
+  /** Ack có channelId thật sau khi tin đầu tạo DM → DirectChat chuyển sang channel thật. */
+  onChannelCreated?: (channelId: string) => void;
   editingMessage?: Message | null;
   onCancelEdit?: () => void;
   onSubmitEdit?: (content: string) => void;
@@ -23,6 +27,8 @@ interface ComposerProps {
 
 export default function Composer({
   channelId,
+  targetUserId = "",
+  onChannelCreated,
   editingMessage = null,
   onCancelEdit,
   onSubmitEdit,
@@ -94,13 +100,21 @@ export default function Composer({
 
     if (!inputValue.trim() && fileList.length === 0) return;
 
-    socket?.emit("send_message", {
-      channel_id: channelId,
-      content: inputValue,
-      message_type: typeMessage,
-      files: fileList,
-      ...(replyTo ? { reply_to_id: replyTo.id } : {}),
-    });
+    socket?.emit(
+      "send_message",
+      {
+        ...(channelId ? { channel_id: channelId } : { target_user_id: targetUserId }),
+        content: inputValue,
+        message_type: typeMessage,
+        files: fileList,
+        ...(replyTo ? { reply_to_id: replyTo.id } : {}),
+      },
+      (ack) => {
+        if (ack?.ok && ack.channelId && !channelId) {
+          onChannelCreated?.(ack.channelId);
+        }
+      },
+    );
     setInputValue("");
     setFileList([]);
     onCancelReply?.();

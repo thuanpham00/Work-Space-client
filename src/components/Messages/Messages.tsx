@@ -5,6 +5,7 @@ import { useMutation } from "react-query";
 import { compareMessageTime } from "../../utils/utils";
 import styles from "./Messages.module.scss";
 import { messageType, type Message } from "../../types/message.type";
+import ForwardMessageModal from "../ForwardMessageModal/ForwardMessageModal";
 import { useUserStore } from "../../store/userStore";
 import { useChannelStore } from "../../store/channelStore";
 import { channelApi } from "../../apis/channel.api";
@@ -68,6 +69,7 @@ const Messages = forwardRef<HTMLDivElement, Props>(
     // → API messages, socket và optimistic cùng ghi vào 1 chỗ.
     const { react: handleReact } = useMessageReactions({ messages, setMessages });
     const [isHoverMessage, setIsHoverMessage] = useState(false);
+    const [forwardSource, setForwardSource] = useState<Message | null>(null);
 
     const trimmedBackgroundUrl = backgroundUrl?.trim();
     const hasBackground = Boolean(trimmedBackgroundUrl);
@@ -100,8 +102,9 @@ const Messages = forwardRef<HTMLDivElement, Props>(
       onReply?.(msg);
     };
 
-    const handleForward = (_msg: Message) => {
-      // TODO: mở modal chọn kênh để chuyển tiếp.
+    const handleForward = (msg: Message) => {
+      if (msg.messageType === messageType.CONFIG || msg.deletedAt) return;
+      setForwardSource(msg);
     };
 
     const handleMenuAction = (msg: Message, action: string) => {
@@ -224,6 +227,12 @@ const Messages = forwardRef<HTMLDivElement, Props>(
         </div>
 
         {children}
+
+        <ForwardMessageModal
+          open={Boolean(forwardSource)}
+          sourceMessage={forwardSource}
+          onClose={() => setForwardSource(null)}
+        />
       </div>
     );
   },

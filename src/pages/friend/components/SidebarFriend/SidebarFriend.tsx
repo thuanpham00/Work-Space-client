@@ -1,8 +1,7 @@
-/* eslint-disable react-hooks/exhaustive-deps */
-import { Button } from "antd";
-import styles from "./SidebarFriend.module.scss";
-import { List, Plus } from "lucide-react";
 import { useMemo } from "react";
+import { Button, Tooltip } from "antd";
+import styles from "./SidebarFriend.module.scss";
+import { List, Inbox } from "lucide-react";
 import { useQuery } from "react-query";
 import { friendApi } from "../../../../apis/friend.api";
 import type { FriendDMChannelResponse, StatusUser } from "../../../../types/friend.type";
@@ -26,11 +25,7 @@ const FriendItem = ({
 }) => {
   const chooseChannelFriend = useChannelStore((app) => app.chooseChannelFriend);
   const channelId = useChannelStore((app) => app.channelId);
-
-  const displayName = channelFriend.friend.fullName || "";
-  const avatar = channelFriend.friend.avatar || "";
-  const status = channelFriend.friend.status as StatusUser;
-  const hasCount = unreadCount > 0;
+  const isPending = channelFriend.dmRequestStatus === "PENDING";
 
   return (
     <button
@@ -39,26 +34,35 @@ const FriendItem = ({
         chooseChannelFriend(channelFriend.channelId, channelFriend.name || "", modeListFriend.chat);
       }}
     >
-      <FriendCard
-        displayName={displayName}
-        avatar={avatar}
-        status={status as StatusUser}
-        showStatus={true}
-        selectedChannel={channelId}
-        channelId={channelFriend.channelId}
-        lastMessage={lastMessage}
-        hasCount={hasCount}
-        unreadCount={unreadCount}
-      />
+      <div className="relative">
+        <FriendCard
+          displayName={channelFriend.friend.fullName || ""}
+          avatar={channelFriend.friend.avatar || ""}
+          status={channelFriend.friend.status as StatusUser}
+          showStatus={true}
+          selectedChannel={channelId}
+          channelId={channelFriend.channelId}
+          lastMessage={lastMessage}
+          hasCount={unreadCount > 0}
+          unreadCount={unreadCount}
+        />
+        {isPending && (
+          <Tooltip title="Tin nhắn chờ">
+            <span className={styles.pendingIcon}>
+              <Inbox size={14} />
+            </span>
+          </Tooltip>
+        )}
+      </div>
     </button>
   );
 };
 
 export default function SidebarFriend() {
   const chooseChannelFriend = useChannelStore((app) => app.chooseChannelFriend);
+  const modeListFriendState = useChannelStore((app) => app.modeListFriend);
   const byChannelId = useUnreadStore((app) => app.byChannelId);
   const previewByChannelId = usePreviewStore((app) => app.previewByChannelId);
-  const modeListFriendState = useChannelStore((app) => app.modeListFriend);
   const accessToken = useUserStore((app) => app.accessToken);
 
   const { data: dataChannelsFriends, isLoading } = useQuery({
@@ -69,9 +73,8 @@ export default function SidebarFriend() {
     keepPreviousData: true,
   });
 
-  const rawChannels = (dataChannelsFriends?.data.data.channels ?? []) as FriendDMChannelResponse[];
-
   const channelsFriends = useMemo(() => {
+    const rawChannels = (dataChannelsFriends?.data.data.channels ?? []) as FriendDMChannelResponse[];
     const merged = rawChannels.map((ch) => ({
       ...ch,
       lastMessage: previewByChannelId.get(ch.channelId) ?? ch.lastMessage,
@@ -82,7 +85,7 @@ export default function SidebarFriend() {
       return tb - ta;
     });
     return merged;
-  }, [rawChannels, previewByChannelId]);
+  }, [dataChannelsFriends?.data.data.channels, previewByChannelId]);
 
   return (
     <div className={styles.layoutInner}>
@@ -101,9 +104,6 @@ export default function SidebarFriend() {
 
       <div className="flex items-center justify-between mb-1! w-full px-2">
         <h2 className={styles.layoutInnerTitleChat}>Tin nhắn trực tiếp</h2>
-        <Button type="link" className="p-0!" title="Bắt đầu cuộc trò chuyện">
-          <Plus size={16} />
-        </Button>
       </div>
 
       <div className={styles.layoutList}>

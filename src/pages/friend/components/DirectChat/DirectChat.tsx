@@ -4,13 +4,15 @@ import { useEffect, useState } from "react";
 import { Search, PanelRight } from "lucide-react";
 import styles from "./DirectChat.module.scss";
 import InfoUser from "../InfoUser/InfoUser";
-import { useQuery } from "react-query";
+import { useQuery, useQueryClient } from "react-query";
 import { channelApi } from "../../../../apis/channel.api";
+import { friendApi } from "../../../../apis/friend.api";
 import type { Channel, ChannelMemberNickname } from "../../../../types/channel.type";
+import type { FriendDMChannelResponse } from "../../../../types/friend.type";
 import Messages from "../../../../components/Messages/Messages";
 import Composer from "../../../../components/Composer/Composer";
 import { useUserStore } from "../../../../store/userStore";
-import { useChannelStore } from "../../../../store/channelStore";
+import { useChannelStore, modeListFriend } from "../../../../store/channelStore";
 import Loading from "../../../../components/Loading/Loading";
 import { useChannelSocket } from "../../../../Hooks/local/useChannelSocket";
 import useScrollMessage from "../../../../Hooks/local/useScrollMessage";
@@ -20,10 +22,22 @@ import PinnedMessages from "../../../../components/PinnedMessages/PinnedMessages
 import type { Message } from "../../../../types/message.type";
 import useBlockUser from "../../../../Hooks/local/useBlockUser";
 import BlockedBanner from "../../../../components/BlockedBanner/BlockedBanner";
+import { StatusRequest } from "../../../../types/user.type";
+import PendingRequestBanner from "./PendingRequestBanner";
+import HeaderFriendAction from "./HeaderFriendAction";
 
 export default function DirectChat() {
   const accessToken = useUserStore((app) => app.accessToken);
+  const queryClient = useQueryClient();
   const channelId = useChannelStore((app) => app.channelId);
+  const draftTargetUserId = useChannelStore((app) => app.draftTargetUserId);
+  const chooseChannelFriend = useChannelStore((app) => app.chooseChannelFriend);
+  const channelName = useChannelStore((app) => app.channelName);
+  const handleChannelCreated = (newChannelId: string) => {
+    chooseChannelFriend(newChannelId, channelName, modeListFriend.chat);
+    queryClient.invalidateQueries({ queryKey: ["friendsChannels"] });
+    queryClient.invalidateQueries({ queryKey: ["channelDetail", newChannelId, accessToken] });
+  };
   const userId = useUserStore((app) => app.user?.id);
   const [showInfoPanel, setShowInfoPanel] = useState(true);
   /** Tin nhắn đang chỉnh sửa - nguồn dữ liệu duy nhất cho Messages + Composer. */
@@ -45,10 +59,25 @@ export default function DirectChat() {
 
   const infoReceiver = channelDMDetail?.members?.find((member) => member.userId !== userId);
   const nickName = nickNames?.filter((nickname) => nickname.userId !== userId)[0]?.nickname;
-  const displayName = nickName || infoReceiver?.fullName;
 
-  const { isBlockedByMe, isBlockedMe, confirmUnblock } = useBlockUser(infoReceiver?.userId);
+  // Khung chat ảo (chưa có channel / chưa gửi tin đầu) dùng tên + id đích từ store.
+  const isDraftDM = !channelId && Boolean(draftTargetUserId);
+  const displayName = isDraftDM ? channelName : (nickName || infoReceiver?.fullName);
+  const receiverUserId = isDraftDM ? draftTargetUserId : infoReceiver?.userId;
+
+  const { isBlockedByMe, isBlockedMe, confirmUnblock } = useBlockUser(receiverUserId);
   const isBlocked = isBlockedByMe || isBlockedMe;
+
+  // DM đang PENDING phía mình → hiện banner Chấp nhận / Từ chối / Chặn ngay trong khung chat
+  const { data: dataChannelsFriends } = useQuery({
+    queryKey: ["friendsChannels", StatusRequest.ACCEPTED, accessToken, ""],
+    queryFn: () => friendApi.getChannelsFriends({ search: "" }),
+    enabled: Boolean(accessToken),
+    staleTime: 1000 * 60 * 15,
+  });
+  const pendingChannel = (dataChannelsFriends?.data.data.channels ?? []).find(
+    (ch: FriendDMChannelResponse) => ch.channelId === channelId && ch.dmRequestStatus === "PENDING",
+  );
 
   const {
     messages,
@@ -180,7 +209,8 @@ export default function DirectChat() {
     fetchConversationDataMore();
   }, [isSearchingMessage, messageIdSearching, pagination.page, pagination.totalPages]);
 
-  if (!channelDMDetail) return <Loading tip="Đang tải..." size="default" />;
+  if (!channelId && !isDraftDM) return <Loading tip="Đang tải..." size="default" />;
+  if (channelId && !channelDMDetail) return <Loading tip="Đang tải..." size="default" />;
 
   return (
     <div className={styles.chatContainer}>
@@ -188,9 +218,10 @@ export default function DirectChat() {
         <div className={styles.headerLeft}>
           <span className={styles.headerName}>{displayName}</span>
           <span className={styles.statusIndicator}></span>
+          <HeaderFriendAction userId={receiverUserId} />
         </div>
         <div className={styles.headerRight}>
-          <PinnedMessages channelId={channelId as string} onJumpToMessage={handleJumpToMessage} />
+          <PinnedMessages channelId={channelId} onJumpToMessage={handleJumpToMessage} />
 
           <div className={styles.searchWrapper}>
             <input type="text" placeholder="Tìm kiếm" className={styles.searchInput} />
@@ -218,7 +249,7 @@ export default function DirectChat() {
             emptyState={{
               mode: "dm",
               name: displayName || "",
-              subtitle: infoReceiver?.username || "",
+              subtitle: infoReceiver?.username || channelName || "",
               avatar: infoReceiver?.avatar,
             }}
             highlightMessageId={highlightMessageId}
@@ -238,9 +269,17 @@ export default function DirectChat() {
                 name={displayName}
                 onUnblock={() => confirmUnblock(displayName)}
               />
+            ) : pendingChannel ? (
+              <PendingRequestBanner
+                channelId={channelId}
+                senderId={receiverUserId}
+                senderName={displayName}
+              />
             ) : (
               <Composer
-                channelId={channelId as string}
+                channelId={channelId}
+                targetUserId={draftTargetUserId}
+                onChannelCreated={handleChannelCreated}
                 editingMessage={editingMessage}
                 onCancelEdit={() => setEditingMessage(null)}
                 onSubmitEdit={handleSubmitEdit}
@@ -251,19 +290,21 @@ export default function DirectChat() {
           </Messages>
         </div>
 
-        <div className={`${styles.infoUser} ${showInfoPanel ? styles.showInfoUser : styles.hideInfoUser}`}>
-          <InfoUser
-            channelDMDetail={channelDMDetail}
-            backgroundUrlDM={backgroundUrlDM}
-            accentDM={accentDM}
-            nickNames={nickNames}
-            attachments={attachments}
-            pagination={paginationAttachments}
-            query={query}
-            setQuery={setQuery}
-            fetchMore={fetchMore}
-            isFetchingMore={isFetchingMore}
-          />
+        <div className={`${styles.infoUser} ${showInfoPanel && channelDMDetail ? styles.showInfoUser : styles.hideInfoUser}`}>
+          {channelDMDetail && (
+            <InfoUser
+              channelDMDetail={channelDMDetail}
+              backgroundUrlDM={backgroundUrlDM}
+              accentDM={accentDM}
+              nickNames={nickNames}
+              attachments={attachments}
+              pagination={paginationAttachments}
+              query={query}
+              setQuery={setQuery}
+              fetchMore={fetchMore}
+              isFetchingMore={isFetchingMore}
+            />
+          )}
         </div>
       </div>
     </div>

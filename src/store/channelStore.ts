@@ -14,12 +14,13 @@ type AppStoreType = {
   modeListFriend: ModeListFriend;
   channelId: string;
   channelName: string;
+  channelRole: ChannelMemberRole | null;
   workSpaceId: string;
   workSpaceRole: WorkspaceMemberRole | null;
-  channelRole: ChannelMemberRole | null;
+  draftTargetUserId: string;
   isPrivate: boolean;
 
-  chooseChannelFriend: (channelId: string, channelName: string, mode: ModeListFriend) => void;
+  chooseChannelFriend: (channelId: string, channelName: string, mode: ModeListFriend, draftTargetUserId?: string) => void;
   chooseChannelWorkspace: (
     workSpaceId: string,
     channelId: string,
@@ -40,16 +41,18 @@ export const useChannelStore = create<AppStoreType>()(
       modeListFriend: modeListFriend.list,
       channelId: "",
       channelName: "",
+      draftTargetUserId: "",
       channelRole: null,
       workSpaceId: "",
       workSpaceRole: null,
       isPrivate: false,
 
-      chooseChannelFriend: (channelId, channelName, modeListFriend) => {
+      chooseChannelFriend: (channelId, channelName, mode, draftTargetUserId = "") => {
         set({
-          modeListFriend,
+          modeListFriend: mode,
           channelId,
           channelName,
+          draftTargetUserId,
           channelRole: ChannelMemberRole.MEMBER,
           workSpaceId: "",
           workSpaceRole: null,
@@ -93,6 +96,7 @@ export const useChannelStore = create<AppStoreType>()(
         set({
           channelId: "",
           channelName: "",
+          draftTargetUserId: "",
           workSpaceId: "",
           modeListFriend: modeListFriend.list,
           workSpaceRole: null,
@@ -103,6 +107,22 @@ export const useChannelStore = create<AppStoreType>()(
     }),
     {
       name: "channel-storage",
+      // Draft DM (chưa có channel) chỉ có nghĩa trong phiên hiện tại, không persist qua F5.
+      partialize: (state) => ({
+        modeListFriend: state.modeListFriend,
+        channelId: state.channelId,
+        channelName: state.channelName,
+        workSpaceId: state.workSpaceId,
+        workSpaceRole: state.workSpaceRole,
+        channelRole: state.channelRole,
+        isPrivate: state.isPrivate,
+      }),
+      // State cũ trong localStorage không có draftTargetUserId → ép "" sau hydrate.
+      merge: (persisted, current) => ({
+        ...current,
+        ...(persisted as Partial<AppStoreType>),
+        draftTargetUserId: "",
+      }),
     },
   ),
 );

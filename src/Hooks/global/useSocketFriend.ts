@@ -36,9 +36,13 @@ export function useSocketFriend() {
   const queryClient = useQueryClient();
 
   // Refresh danh sách bạn (đã gửi / đã nhận / đã kết bạn) + số đếm trạng thái
+  // Refresh danh sách bạn (đã gửi / đã nhận / đã kết bạn) + số đếm + trạng thái
+  // quan hệ của từng cặp (HeaderFriendAction / ProfileModal / SidebarFriend).
   const invalidateFriends = () => {
     queryClient.invalidateQueries({ queryKey: ["friends"] });
     queryClient.invalidateQueries({ queryKey: ["countStatusFriends"] });
+    queryClient.invalidateQueries({ queryKey: ["infoUser"] });
+    queryClient.invalidateQueries({ queryKey: ["userRelation"] });
   };
 
   // Refresh danh sách channel DM của bạn bè (chỉ có khi đã ACCEPTED)
@@ -96,6 +100,8 @@ export function useSocketFriend() {
 
       invalidateFriends();
       invalidateNotification();
+      // Quan hệ bạn bè đổi → danh sách bạn chung / workspace chung cũng đổi.
+      queryClient.invalidateQueries({ queryKey: ["mutual"] });
     },
     !!accessToken,
   );
@@ -124,6 +130,8 @@ export function useSocketFriend() {
    */
   const invalidateAfterBlockChange = () => {
     queryClient.invalidateQueries({ queryKey: ["relation"] });
+    queryClient.invalidateQueries({ queryKey: ["infoUser"] });
+    queryClient.invalidateQueries({ queryKey: ["mutual"] });
     queryClient.invalidateQueries({ queryKey: ["channelDetail"] });
     queryClient.invalidateQueries({ queryKey: ["blockedUsers"] });
     queryClient.invalidateQueries({ queryKey: ["friendInviteChannel"] });

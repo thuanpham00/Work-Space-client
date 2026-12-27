@@ -1,5 +1,5 @@
 import React, { useImperativeHandle, useMemo, useState } from "react";
-import { Modal, Tabs, Button } from "antd";
+import { Modal, Tabs, Button, Dropdown, message } from "antd";
 import {
   MessageSquare,
   UserPlus,
@@ -14,6 +14,9 @@ import {
   Users,
   Server,
   Check,
+  Ban,
+  MoreVertical,
+  Unlock,
 } from "lucide-react";
 import AvatarFallback from "../../../../components/AvatarFallback/AvatarFallback";
 import { formatDateString } from "../../../../utils/utils";
@@ -23,9 +26,12 @@ import { userAPI } from "../../../../apis/user.api";
 import type { UserType } from "../../../../types/user.type";
 import { StatusRequest } from "../../../../types/user.type";
 import { friendApi } from "../../../../apis/friend.api";
+import useBlockUser from "../../../../Hooks/local/useBlockUser";
 import { queryClient } from "../../../../main";
 import { modeListFriend, useChannelStore } from "../../../../store/channelStore";
+import { channelApi } from "../../../../apis/channel.api";
 import { MASKED_VALUE } from "../../../../constants/config";
+import { path } from "../../../../utils/path";
 import { useNavigate } from "react-router-dom";
 
 export interface ProfileModalRef {
@@ -39,12 +45,6 @@ interface ProfileModalProps {
   onFriendRequestChange?: () => void;
   onMessageClick?: () => void;
 }
-
-// const STATUS_CONFIG: Record<StatusUser, { label: string; className: string }> = {
-//   [StatusUser.ONLINE]: { label: "Đang hoạt động", className: styles.statusOnline },
-//   [StatusUser.BUSY]: { label: "Bận", className: styles.statusBusy },
-//   [StatusUser.OFFLINE]: { label: "Offline", className: styles.statusOffline },
-// };
 
 function getGenderLabel(gender: string) {
   if (gender === "MALE") return "Nam";
@@ -92,8 +92,20 @@ export const ProfileModal = React.forwardRef<ProfileModalRef, ProfileModalProps>
     });
 
     const userData = dataUser?.data.data.user as UserType;
-    const channelId = dataUser?.data.data.channel.id as string;
-    const channelName = dataUser?.data.data.channel.name as string;
+    const channelId = dataUser?.data.data.channel?.id as string;
+    const channelName = dataUser?.data.data.channel?.name as string;
+
+    const { isBlockedByMe, isBlockedMe, isMutating, confirmBlock, confirmUnblock } = useBlockUser(userId);
+
+    const { data: mutualData, isLoading: isMutualLoading } = useQuery({
+      queryKey: ["mutual", userId],
+      queryFn: () => userAPI.getMutual(userId as string),
+      enabled: !!userId && visible && !isBlockedMe && !!userData,
+      staleTime: 1000 * 60 * 5,
+    });
+
+    const mutualFriends = mutualData?.data.data.friends ?? [];
+    const mutualWorkspaces = mutualData?.data.data.workspaces ?? [];
 
     const addFriendMutation = useMutation({
       mutationFn: (friendId: string) => friendApi.addFriend(friendId),
@@ -122,12 +134,22 @@ export const ProfileModal = React.forwardRef<ProfileModalRef, ProfileModalProps>
       setUserId("");
     };
 
+    const handleOpenMutualFriend = (friendId: string) => {
+      setUserId(friendId);
+    };
+
+    const handleOpenMutualWorkspace = (workspaceId: string) => {
+      handleClose();
+      navigate(path.workspaces.replace(":id", workspaceId));
+    };
+
     const refreshFriendQueries = () => {
       refetch();
       onFriendRequestChange?.();
       queryClient.invalidateQueries({ queryKey: ["friends"] });
       queryClient.invalidateQueries({ queryKey: ["friendsChannels"] });
       queryClient.invalidateQueries({ queryKey: ["countStatusFriends"] });
+      queryClient.invalidateQueries({ queryKey: ["mutual"] });
     };
 
     const handleAddRequest = async () => {
@@ -177,7 +199,25 @@ export const ProfileModal = React.forwardRef<ProfileModalRef, ProfileModalProps>
     const handleOpenMessage = async () => {
       if (!userId) return;
 
-      chooseChannelFriend(channelId, channelName, modeListFriend.chat);
+      let targetChannelId = channelId;
+      if (!targetChannelId) {
+        try {
+          const res = await channelApi.getOrCreateDM(userId);
+          targetChannelId = res.data.data.channelId ?? "";
+        } catch {
+          message.error("Không thể mở cuộc trò chuyện");
+          return;
+        }
+      }
+
+      // Chỉ mở khung chat: nếu chưa có tin → chưa tạo channel, lưu đích để
+      // tin đầu tiên (Composer → send_message target_user_id) mới tạo DM.
+      chooseChannelFriend(
+        targetChannelId,
+        userData?.fullName ?? channelName,
+        modeListFriend.chat,
+        targetChannelId ? "" : userId,
+      );
       handleClose();
       navigate(`/friends`);
     };
@@ -243,39 +283,141 @@ export const ProfileModal = React.forwardRef<ProfileModalRef, ProfileModalProps>
 
     const friendStatus = userData?.friendStatus;
 
-    const tabItems = [
-      {
-        key: "mutual-friends",
-        label: "Bạn chung",
-        children: (
+    const renderMutualFriends = () => {
+      if (isMutualLoading) {
+        return <div className={styles.mutualLoading}>Đang tải...</div>;
+      }
+      if (!mutualFriends.length) {
+        return (
           <EmptyState icon={Users} title="Chưa có bạn chung" subtitle="Bạn bè chung sẽ hiển thị ở đây" />
-        ),
-      },
-      {
-        key: "mutual-servers",
-        label: "Máy chủ chung",
-        children: (
+        );
+      }
+      return (
+        <div className={styles.mutualList}>
+          {mutualFriends.map((friend) => (
+            <button
+              key={friend.id}
+              type="button"
+              className={styles.mutualItem}
+              onClick={() => handleOpenMutualFriend(friend.id)}
+            >
+              <AvatarFallback
+                src={friend.avatar}
+                alt={friend.username || friend.fullName || ""}
+                size={36}
+                showStatus={false}
+                className={styles.mutualAvatar}
+              />
+              <div className={styles.mutualItemText}>
+                <span className={styles.mutualItemName}>
+                  {friend.displayName || friend.fullName || friend.username}
+                </span>
+                {friend.username && <span className={styles.mutualItemSub}>@{friend.username}</span>}
+              </div>
+            </button>
+          ))}
+        </div>
+      );
+    };
+
+    const renderMutualWorkspaces = () => {
+      if (isMutualLoading) {
+        return <div className={styles.mutualLoading}>Đang tải...</div>;
+      }
+      if (!mutualWorkspaces.length) {
+        return (
           <EmptyState
             icon={Server}
             title="Chưa có máy chủ chung"
             subtitle="Các workspace chung sẽ hiển thị ở đây"
           />
-        ),
+        );
+      }
+      return (
+        <div className={styles.mutualList}>
+          {mutualWorkspaces.map((workspace) => (
+            <button
+              key={workspace.id}
+              type="button"
+              className={styles.mutualItem}
+              onClick={() => handleOpenMutualWorkspace(workspace.id)}
+            >
+              <div className={styles.mutualWorkspaceAvatar}>
+                {workspace.avatar ? (
+                  <img src={workspace.avatar} alt={workspace.name || ""} />
+                ) : (
+                  <Server size={18} strokeWidth={1.75} />
+                )}
+              </div>
+              <div className={styles.mutualItemText}>
+                <span className={styles.mutualItemName}>{workspace.name || "Workspace"}</span>
+              </div>
+            </button>
+          ))}
+        </div>
+      );
+    };
+
+    const tabItems = [
+      {
+        key: "mutual-friends",
+        label: `Bạn chung${mutualFriends.length ? ` (${mutualFriends.length})` : ""}`,
+        children: renderMutualFriends(),
+      },
+      {
+        key: "mutual-servers",
+        label: `Máy chủ chung${mutualWorkspaces.length ? ` (${mutualWorkspaces.length})` : ""}`,
+        children: renderMutualWorkspaces(),
       },
     ];
 
+    const renderMoreMenu = () => (
+      <Dropdown
+        menu={{
+          items: [
+            ...(friendStatus !== StatusRequest.ACCEPTED && !isBlockedMe
+              ? [
+                  {
+                    key: "message",
+                    icon: <MessageSquare size={15} />,
+                    label: "Nhắn tin",
+                    onClick: handleOpenMessage,
+                  },
+                ]
+              : []),
+            isBlockedByMe
+              ? {
+                  key: "unblock",
+                  icon: <Unlock size={15} />,
+                  label: "Bỏ chặn",
+                  onClick: () => confirmUnblock(userData?.fullName),
+                }
+              : {
+                  key: "block",
+                  icon: <Ban size={15} />,
+                  label: "Chặn",
+                  danger: true,
+                  onClick: () => confirmBlock(userData?.fullName),
+                },
+          ],
+        }}
+        placement="bottomRight"
+        trigger={["click"]}
+      >
+        <Button
+          className={styles.moreBtn}
+          icon={<MoreVertical size={16} />}
+          aria-label="Tùy chọn khác"
+          loading={isMutating}
+        />
+      </Dropdown>
+    );
+
     const renderActions = () => {
-      switch (friendStatus) {
-        case StatusRequest.ACCEPTED:
-          return (
-            <div className={styles.friendActionsRow}>
-              <Button
-                disabled
-                icon={<UserCheck size={16} />}
-                className={`${styles.friendRequestBtn} ${styles.friendRequestAccepted}`}
-              >
-                Bạn bè
-              </Button>
+      const friendActions = (() => {
+        switch (friendStatus) {
+          case StatusRequest.ACCEPTED:
+            return (
               <Button
                 type="primary"
                 icon={<MessageSquare size={16} />}
@@ -284,49 +426,46 @@ export const ProfileModal = React.forwardRef<ProfileModalRef, ProfileModalProps>
               >
                 Nhắn tin
               </Button>
-            </div>
-          );
+            );
 
-        case StatusRequest.REQUESTED:
-          return (
-            <Button
-              block
-              type="primary"
-              loading={addFriendMutation.isLoading}
-              icon={<X size={16} />}
-              className={styles.friendRequestBtn}
-              onClick={handleCancelRequest}
-            >
-              Hủy lời mời
-            </Button>
-          );
-
-        case StatusRequest.RECEIVED:
-          return (
-            <div className={styles.friendActionsRow}>
+          case StatusRequest.REQUESTED:
+            return (
               <Button
-                type="primary"
-                loading={acceptFriendMutation.isLoading}
-                icon={<Check size={16} />}
-                className={`${styles.friendRequestBtn} ${styles.messageBtn}`}
-                onClick={handleAcceptRequest}
-              >
-                Chấp nhận
-              </Button>
-              <Button
-                loading={rejectFriendMutation.isLoading}
+                loading={addFriendMutation.isLoading}
                 icon={<X size={16} />}
-                className={`${styles.friendRequestBtn}`}
-                onClick={handleRejectRequest}
+                className={styles.friendRequestBtn}
+                onClick={handleCancelRequest}
               >
-                Từ chối
+                Hủy lời mời
               </Button>
-            </div>
-          );
+            );
 
-        default:
-          return (
-            <div className={styles.friendActionsRow}>
+          case StatusRequest.RECEIVED:
+            return (
+              <>
+                <Button
+                  type="primary"
+                  loading={acceptFriendMutation.isLoading}
+                  icon={<Check size={16} />}
+                  className={`${styles.friendRequestBtn} ${styles.messageBtn}`}
+                  onClick={handleAcceptRequest}
+                >
+                  Chấp nhận
+                </Button>
+                <Button
+                  loading={rejectFriendMutation.isLoading}
+                  icon={<X size={16} />}
+                  className={styles.friendRequestBtn}
+                  onClick={handleRejectRequest}
+                >
+                  Từ chối
+                </Button>
+              </>
+            );
+
+          // Người lạ: "Kết bạn" ở hàng chính, "Nhắn tin" nằm trong dropdown "..."
+          default:
+            return (
               <Button
                 block
                 type="primary"
@@ -337,9 +476,16 @@ export const ProfileModal = React.forwardRef<ProfileModalRef, ProfileModalProps>
               >
                 Kết bạn
               </Button>
-            </div>
-          );
-      }
+            );
+        }
+      })();
+
+      return (
+        <div className={styles.friendActionsRow}>
+          {friendActions}
+          {renderMoreMenu()}
+        </div>
+      );
     };
 
     return (
@@ -355,7 +501,18 @@ export const ProfileModal = React.forwardRef<ProfileModalRef, ProfileModalProps>
         maskClosable={false}
         loading={isFetching}
       >
-        {!isFetching && userData && (
+        {!isFetching && isBlockedMe && (
+          <div className={styles.modalBody}>
+            <div className={styles.blockedEmptyState}>
+              <div className={styles.emptyStateIcon}>
+                <Lock size={28} strokeWidth={1.5} />
+              </div>
+              <p className={styles.emptyStateTitle}>Không thể hiển thị thông tin người dùng này</p>
+            </div>
+          </div>
+        )}
+
+        {!isFetching && !isBlockedMe && userData && (
           <div className={styles.modalBody}>
             <div className={styles.header}>
               <div
@@ -384,13 +541,24 @@ export const ProfileModal = React.forwardRef<ProfileModalRef, ProfileModalProps>
               <div className={styles.meta}>
                 <h2 className={styles.fullName}>{userData.fullName}</h2>
                 <p className={styles.username}>@{userData.username}</p>
-                {/* <span className={`${styles.statusPill} ${statusConfig.className}`}>
-                  <span className={styles.statusDot} />
-                  {statusConfig.label}
-                </span> */}
+                {friendStatus === StatusRequest.ACCEPTED && (
+                  <span className={styles.friendPill}>
+                    <UserCheck size={12} />
+                    Bạn bè
+                  </span>
+                )}
               </div>
 
-              <div className={`${styles.actions}`}>{renderActions()}</div>
+              {isBlockedByMe ? (
+                <div className={styles.blockedRow}>
+                  <span className={styles.blockedText}>Bạn đã chặn người này</span>
+                  <Button loading={isMutating} onClick={() => confirmUnblock(userData.fullName)}>
+                    Bỏ chặn
+                  </Button>
+                </div>
+              ) : (
+                <div className={`${styles.actions}`}>{renderActions()}</div>
+              )}
 
               <div className={styles.infoSection}>
                 {infoItems.map((item) => {

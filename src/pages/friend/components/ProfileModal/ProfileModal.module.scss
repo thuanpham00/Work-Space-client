@@ -109,49 +109,19 @@
   margin: 0;
 }
 
-.statusPill {
+/* Pill "Bạn bè" dưới username - thay cho nút Bạn bè disabled cũ trong hàng actions. */
+.friendPill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  border-radius: $radius-full;
-  font-size: $font-caption-size;
-  font-weight: 500;
+  gap: 4px;
   margin-top: $spacing-xs;
-}
-
-.statusDot {
-  width: 8px;
-  height: 8px;
+  padding: 2px 10px;
   border-radius: $radius-full;
-  flex-shrink: 0;
-}
-
-.statusOnline {
-  @include pill-surface($pill-success-bg);
-  color: $pill-success-text-light;
-
-  .statusDot {
-    background-color: $pill-dot-success;
-  }
-}
-
-.statusBusy {
-  @include pill-surface($pill-rejected-bg);
-  color: $pill-rejected-text-light;
-
-  .statusDot {
-    background-color: $pill-dot-rejected;
-  }
-}
-
-.statusOffline {
   background-color: var(--color-bg-secondary);
-  color: $secondary-text-on-hover-light;
-
-  .statusDot {
-    background-color: $secondary-text-on-hover-light;
-  }
+  color: var(--color-text-secondary);
+  font-size: $font-caption-size;
+  font-weight: 600;
+  line-height: 1.6;
 }
 
 .actions {
@@ -338,9 +308,91 @@
   line-height: 1.5;
 }
 
-.actionsFriendRequest {
+.mutualLoading {
+  padding: $spacing-xl $spacing-md;
+  text-align: center;
+  color: var(--color-text-secondary);
+  font-size: $font-caption-size;
+}
+
+.mutualList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 260px;
+  overflow-y: auto;
+  @include custom-scrollbar;
+}
+
+.mutualItem {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
   width: 100%;
-  padding: 0 $spacing-lg;
+  padding: $spacing-sm;
+  border: none;
+  border-radius: $radius-sm;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color $transition-fast;
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: $hover-bg-strong;
+    }
+  }
+
+  &:focus-visible {
+    outline: $focus-ring-width solid $focus-ring-color;
+    outline-offset: $focus-ring-offset;
+  }
+}
+
+.mutualAvatar {
+  flex-shrink: 0;
+}
+
+.mutualWorkspaceAvatar {
+  @include flex-center;
+  width: 36px;
+  height: 36px;
+  border-radius: $radius-sm;
+  background-color: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.mutualItemText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.mutualItemName {
+  color: var(--color-text);
+  font-size: $font-caption-size;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mutualItemSub {
+  color: var(--color-text-secondary);
+  font-size: $font-caption-size;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .friendRequestBtn {
@@ -353,12 +405,13 @@
 .friendActionsRow {
   display: flex;
   align-items: center;
-  gap: $spacing-sm;
+  gap: $spacing-xs;
   width: 100%;
 
   .friendRequestBtn {
     flex: 1;
     width: auto;
+    padding-inline: $spacing-xs;
   }
 
   .messageBtn {
@@ -366,15 +419,50 @@
   }
 }
 
-.friendRequestAccepted {
+/* Nút "..." dọc: mở dropdown Chặn / Bỏ chặn, cùng chiều cao hàng actions. */
+.moreBtn {
+  flex: 0 0 38px !important;
+  width: 38px !important;
+  min-width: 38px !important;
+  height: 38px !important;
+  padding: 0 !important;
+  border-radius: $radius-sm !important;
   color: var(--color-text-secondary) !important;
   background-color: var(--color-bg-secondary) !important;
   border: 1px solid var(--color-bg-secondary) !important;
-  cursor: default;
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-text) !important;
+      background-color: $row-hover-bg-strong !important;
+    }
+  }
 }
 
-.confirmText {
-  margin: 0;
+.blockedEmptyState {
+  @include flex-column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: $spacing-sm;
+  padding: $spacing-2xl $spacing-lg;
+  min-height: 220px;
+}
+
+.blockedRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-md;
+  padding: $spacing-sm $spacing-md;
+  background-color: var(--color-bg-secondary);
+  border-radius: $radius-md;
+}
+
+.blockedText {
+  color: var(--color-text-secondary);
+  font-size: $font-caption-size;
+  font-weight: 600;
 }
 
 @include respond-to("xs") {

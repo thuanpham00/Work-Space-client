@@ -28,6 +28,11 @@ export interface FriendDMChannelResponse {
   description: string | null;
   type: string | null;
   isPrivate: boolean;
+  dmRequestStatus?:
+    | "NONE"
+    | "PENDING"
+    | "ACCEPTED"
+    | "DECLINED"; /** PENDING = tin nhắn chờ từ người lạ; NONE/ACCEPTED = chat bình thường. */
   createdAt: string;
   updatedAt: string;
   friend: {
@@ -86,14 +91,14 @@ export interface FriendRequestPayload {
 }
 
 /**
- * Payload của `friend_blocked` / `friend_unblocked`.
+ * Payload của `friend_blocked` / `friend_unblocked` - chuẩn hoá theo người nhận.
  *
- * Gửi cho cả 2 user: `blockerId` là người bấm chặn/bỏ chặn, `blockedId` là người kia.
- * Client không nên hiển thị trực tiếp ai chặn ai cho phía bị chặn - chỉ dùng để
- * invalidate `relation` / `channelDetail` rồi UI tự suy ra từ `UserRelation`.
+ * - `actor: true`: mình là người bấm chặn/bỏ chặn → có `partnerId` để đổi nút.
+ * - `actor: false`: phía còn lại → chỉ biết "quan hệ đổi", không có id ai chặn ai.
+ * Client luôn refetch `relation` / `channelDetail` / `infoUser` rồi tự suy UI.
  */
 export interface FriendBlockPayload {
-  blockerId: string;
-  blockedId: string;
+  partnerId?: string;
+  actor: boolean;
   action: "blocked" | "unblocked";
 }

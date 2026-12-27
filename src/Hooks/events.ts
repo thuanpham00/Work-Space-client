@@ -15,6 +15,7 @@ import type { ChannelMemberRole } from "../types/channel.type";
 import type { Message } from "../types/message.type";
 import type { FriendBlockPayload, FriendRequestPayload } from "../types/friend.type";
 import type { ChannelCreationPolicy } from "../types/workspace.type";
+import type { DMRequestReceivedPayload, DMRequestResolvedPayload } from "../types/dmRequest.type";
 
 /** Server cấp token mới sau khi refresh thành công. */
 export interface TokenRefreshPayload {
@@ -344,6 +345,10 @@ export interface ServerToClientEvents {
   friend_request_resolved: FriendRequestPayload;
   friend_request_withdrawn: FriendRequestPayload;
 
+  // -- tin nhắn chờ (đang xử lý ở useSocketDMRequest) --
+  dm_request_received: DMRequestReceivedPayload;
+  dm_request_resolved: DMRequestResolvedPayload;
+
   // -- chặn / bỏ chặn (đang xử lý ở useSocketFriend) --
   friend_blocked: FriendBlockPayload;
   friend_unblocked: FriendBlockPayload;
@@ -353,8 +358,18 @@ export interface ServerToClientEvents {
 // Client → Server (client dùng `socket.emit`)
 // ============================================================================
 
+/** Ack của `send_message`: xác nhận server đã lưu tin vào DB. */
+export interface SendMessageAck {
+  ok: boolean;
+  message?: Message;
+  /** channelId thật (khi tin đầu tạo DM mới). */
+  channelId?: string;
+}
+
 export interface SendMessageEmitPayload {
-  channel_id: string;
+  channel_id?: string;
+  /** User đích khi gửi tin đầu cho người chưa có DM (server sẽ tạo channel). */
+  target_user_id?: string;
   content: string;
   message_type: string;
   files?: any[];
@@ -380,7 +395,10 @@ export interface ClientToServerEvents {
   join_channel: string;
   leave_channel: string;
   mark_read: MarkReadEmitPayload;
-  send_message: SendMessageEmitPayload;
+  send_message: (
+    payload: SendMessageEmitPayload,
+    ack?: (res: SendMessageAck) => void,
+  ) => void;
   send_gif: SendGifEmitPayload;
 }
 
@@ -429,6 +447,8 @@ export const SOCKET_LISTEN_EVENT = {
   FRIEND_REQUEST_WITHDRAWN: "friend_request_withdrawn",
   FRIEND_BLOCKED: "friend_blocked",
   FRIEND_UNBLOCKED: "friend_unblocked",
+  DM_REQUEST_RECEIVED: "dm_request_received",
+  DM_REQUEST_RESOLVED: "dm_request_resolved",
 } as const satisfies Record<string, keyof ServerToClientEvents>;
 
 /** Tên event client → server, dùng thay cho string literal rải rác. */

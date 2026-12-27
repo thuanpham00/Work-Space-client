@@ -261,3 +261,30 @@ export interface ChannelMemberKickedPayload extends ChannelEventBase {
   kickedById: string;
   kickedByName: string;
 }
+
+// ============ CHUYỂN TIẾP TIN NHẮN (GET /channels/forward-targets) ============
+
+export interface ForwardTargetFriend {
+  userId: string;
+  username: string | null;
+  displayName: string | null;
+  fullName: string | null;
+  avatar: string | null;
+  channelId: string | null;
+}
+
+export interface ForwardTargetChannel {
+  channelId: string;
+  name: string | null;
+  isPrivate: boolean;
+  role: ChannelMemberRole;
+  workspaceId: string;
+  workspaceName: string | null;
+  workspaceAvatar: string | null;
+  workspaceRole: WorkspaceMemberRole;
+}
+
+export interface ForwardTargets {
+  friends: ForwardTargetFriend[];
+  channels: ForwardTargetChannel[];
+}

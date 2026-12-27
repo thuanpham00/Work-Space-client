@@ -13,14 +13,63 @@ import type {
   InfoStatusChannelResponse,
   InviteUserToChannelBody,
   UpdateChannelMemberRoleResponse,
+  ForwardTargets,
 } from "../types/channel.type";
 import type { Media } from "../types/media.type";
 import type { Message, MessageReaction, PinnedMessage } from "../types/message.type";
 import type { QueryBase } from "../types/query.type";
 import type { SuccessResponse } from "../types/utils.type";
+import type {
+  DMRequestItem,
+  DMRequestReceivedPayload,
+} from "../types/dmRequest.type";
 import Http from "../utils/http";
 
 export const channelApi = {
+  /** Danh sách đích chuyển tiếp tin nhắn (bạn bè + channel đã join). */
+  getForwardTargets: () => {
+    return Http.get<SuccessResponse<ForwardTargets>>("/channels/forward-targets");
+  },
+
+  /** Lấy DM channel đã có tin với 1 user; trả null nếu chưa từng nhắn (channel chỉ tạo khi gửi tin đầu). */
+  getOrCreateDM: (userId: string) => {
+    return Http.post<SuccessResponse<{ channelId: string | null }>>("/channels/dm", { userId });
+  },
+
+  /** Tin nhắn chờ: danh sách, badge, chi tiết, chấp nhận / từ chối. */
+  getDMRequests: (params?: { page?: number; limit?: number; search?: string }) => {
+    return Http.get<
+      SuccessResponse<{
+        requests: DMRequestItem[];
+        total: number;
+        page: number;
+        limit: number;
+      }>
+    >("/channels/requests", { params });
+  },
+
+  getDMRequestCount: () => {
+    return Http.get<SuccessResponse<{ count: number }>>("/channels/requests/count");
+  },
+
+  getDMRequestDetail: (channelId: string) => {
+    return Http.get<SuccessResponse<DMRequestReceivedPayload & { sender: DMRequestItem["sender"] }>>(
+      `/channels/${channelId}/request`,
+    );
+  },
+
+  acceptDMRequest: (channelId: string) => {
+    return Http.post<SuccessResponse<{ channelId: string; status: "ACCEPTED" | "DECLINED" }>>(
+      `/channels/${channelId}/request/accept`,
+    );
+  },
+
+  declineDMRequest: (channelId: string) => {
+    return Http.post<SuccessResponse<{ channelId: string; status: "ACCEPTED" | "DECLINED" }>>(
+      `/channels/${channelId}/request/decline`,
+    );
+  },
+
   getChannelDetail: (channelId: string) => {
     return Http.get<SuccessResponse<{ channel: Channel }>>(`/channels/${channelId}`);
   },

@@ -103,3 +103,27 @@ export type UserBasic = {
   fullName: string;
   status: WorkspaceMemberStatus | null;
 };
+
+/** Item bạn chung (GET /users/:userId/mutual). */
+export interface MutualUserItem {
+  id: string;
+  username: string | null;
+  displayName: string | null;
+  fullName: string | null;
+  avatar: string | null;
+}
+
+/** Item workspace chung (GET /users/:userId/mutual). */
+export interface MutualWorkspaceItem {
+  id: string;
+  name: string | null;
+  avatar: string | null;
+}
+
+/** Response của 1 API duy nhất cho cả 2 tab "Bạn chung" / "Máy chủ chung". */
+export interface MutualResponse {
+  friends: MutualUserItem[];
+  workspaces: MutualWorkspaceItem[];
+  totalFriends: number;
+  totalWorkspaces: number;
+}
