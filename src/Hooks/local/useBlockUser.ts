@@ -23,16 +23,11 @@ export default function useBlockUser(targetUserId: string | undefined) {
     enabled: Boolean(targetUserId),
     staleTime: 60 * 1000 * 5,
   });
-
+ 
   const relation = relationQuery.data?.data?.data?.relation ?? UserRelation.STRANGER;
   const isBlockedByMe = relation === UserRelation.BLOCKED_BY_ME;
   const isBlockedMe = relation === UserRelation.BLOCKED_ME;
 
-  /**
-   * Không invalidate ở mutation: server emit `friend_blocked` / `friend_unblocked`
-   * cho cả 2 phía, `useSocketFriend` nghe event đó và refresh cache (cùng pattern
-   * với add/accept friend). Mutation chỉ báo kết quả cho người thao tác.
-   */
   const blockMutation = useMutation(() => friendApi.blockUser(targetUserId as string), {
     onSuccess: () => {
       notification.success({ message: "Đã chặn người dùng", placement: "topRight", duration: 4 });
