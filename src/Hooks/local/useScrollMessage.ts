@@ -28,6 +28,14 @@ export default function useScrollMessage() {
     totalPages: 0,
   });
 
+  // Đổi channel → xóa sạch tin/query/page của channel cũ trước khi fetch channel mới,
+  // tránh lẫn tin cũ vào khung chat trong lúc chờ API trả về (keepPreviousData).
+  useEffect(() => {
+    setMessages([]);
+    setQuery({ limit: LIMIT, page: PAGE });
+    setPagination({ page: PAGE, totalPages: 0 });
+  }, [channelId]);
+
   const { data: dataMessage, isFetching: isFetchingMessages } = useQuery({
     queryKey: ["messageChannel", channelId, query, token],
     queryFn: () => channelApi.getMessagesChannel(channelId as string, query),
@@ -42,15 +50,16 @@ export default function useScrollMessage() {
 
   useEffect(() => {
     if (!conversationListData) return;
-    if (page === PAGE) setMessages(conversationListData);
+    const incoming = conversationListData.filter((msg) => String(msg.channelId) === String(channelId));
+    if (page === PAGE) setMessages(incoming);
     else
       setMessages((prev) => {
         const messageCurrentIds = new Set(prev.map((msg) => msg.id));
-        const newMessages = conversationListData.filter((msg) => !messageCurrentIds.has(msg.id));
+        const newMessages = incoming.filter((msg) => !messageCurrentIds.has(msg.id));
         return [...prev, ...newMessages];
       });
     setPagination({ page, totalPages });
-  }, [conversationListData, page, totalPages]);
+  }, [conversationListData, page, totalPages, channelId]);
 
   const fetchConversationDataMore = () => {
     if (pagination.page < pagination.totalPages) {

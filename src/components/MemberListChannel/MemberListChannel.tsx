@@ -1,6 +1,7 @@
-import { useMemo, type CSSProperties } from "react";
+import { useMemo, useRef, type CSSProperties } from "react";
 import { ChannelMemberRole, type ChannelMember } from "../../types/channel.type";
 import MemberItemChannel from "./MemberItemChannel";
+import { ProfileModal, type ProfileModalRef } from "../../pages/friend/components/ProfileModal/ProfileModal";
 import styles from "./MemberListChannel.module.scss";
 
 // Thứ tự hiển thị: OWNER -> ADMIN -> MEMBER
@@ -31,6 +32,7 @@ export default function MemberListChannel({
   className,
 }: MemberListChannelProps) {
   const scrollStyle: CSSProperties | undefined = maxHeight === undefined ? undefined : { maxHeight };
+  const profileModalRef = useRef<ProfileModalRef>(null);
 
   const sortMembersOrderByRole = useMemo(() => {
     return [...members].sort((a, b) => {
@@ -48,9 +50,15 @@ export default function MemberListChannel({
     >
       <div className={styles.memberScrollArea} style={scrollStyle}>
         {sortMembersOrderByRole.map((member) => (
-          <MemberItemChannel key={member.userId} member={member} showMenu={showMenu} />
+          <MemberItemChannel
+            key={member.userId}
+            member={member}
+            showMenu={showMenu}
+            onViewProfile={(userId) => profileModalRef.current?.openModal(userId)}
+          />
         ))}
       </div>
+      <ProfileModal ref={profileModalRef} />
     </div>
   );
 }

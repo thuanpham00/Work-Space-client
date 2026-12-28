@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Button, Tooltip } from "antd";
 import styles from "./SidebarFriend.module.scss";
-import { List, Inbox } from "lucide-react";
+import { List, Clock3 } from "lucide-react";
 import { useQuery } from "react-query";
 import { friendApi } from "../../../../apis/friend.api";
 import type { FriendDMChannelResponse, StatusUser } from "../../../../types/friend.type";
@@ -49,7 +49,7 @@ const FriendItem = ({
         {isPending && (
           <Tooltip title="Tin nhắn chờ">
             <span className={styles.pendingIcon}>
-              <Inbox size={14} />
+              <Clock3 size={14} />
             </span>
           </Tooltip>
         )}

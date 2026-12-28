@@ -101,12 +101,6 @@ const PrivacySection = ({ channelDMDetail }: { channelDMDetail: Channel }) => {
         onClick={confirmClearConversation}
       />
 
-      <MenuItemSetting
-        icon={<BellOff size={18} />}
-        label="Báo cáo đoạn chat"
-        onClick={() => setReportModalOpen(true)}
-      />
-
       <Modal
         title="Báo cáo đoạn chat"
         open={reportModalOpen}

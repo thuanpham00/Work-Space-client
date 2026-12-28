@@ -15,6 +15,7 @@ export function useSocketDMRequest() {
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["friendsChannels"] });
+    queryClient.invalidateQueries({ queryKey: ["search"] });
   };
 
   useSocketEvent(SOCKET_LISTEN_EVENT.DM_REQUEST_RECEIVED, invalidate, !!token);

@@ -28,7 +28,7 @@ export default function useClearConversation() {
       markChannelCleared(targetChannelId, clearedUpToMessageId);
       clearChannelUnread(targetChannelId, clearedUpToMessageId);
       clearPreview(targetChannelId);
-      
+
       notification.success({ message: "Đã xóa cuộc trò chuyện", placement: "topRight", duration: 4 });
     },
     onError: () => {

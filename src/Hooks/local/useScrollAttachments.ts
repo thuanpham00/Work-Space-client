@@ -26,7 +26,17 @@ export default function useScrollAttachments() {
     totalPages: 0,
   });
 
-  const { data: dataAttachments, isFetching } = useQuery({
+  useEffect(() => {
+    setAttachments([]);
+    setQuery({ limit: ATTACHMENT_LIMIT, page: PAGE, type: AttachmentType.IMAGE });
+    setPagination({ page: PAGE, totalPages: 0 });
+  }, [channelId]);
+
+  const {
+    data: dataAttachments,
+    isFetching,
+    dataUpdatedAt,
+  } = useQuery({
     queryKey: ["attachmentsChannel", channelId, query, token],
     queryFn: () => channelApi.getAttachmentsChannel(channelId as string, query),
     enabled: Boolean(channelId),
@@ -41,11 +51,15 @@ export default function useScrollAttachments() {
   const hasMore = pagination.page < pagination.totalPages;
 
   useEffect(() => {
-    if (!attachmentsData) return;
+    if (!dataAttachments) return;
     if (page === PAGE) setAttachments(attachmentsData);
-    else setAttachments((prev) => [...prev, ...attachmentsData]);
+    else
+      setAttachments((prev) => {
+        const existingIds = new Set(prev.map((item) => item.id));
+        return [...prev, ...attachmentsData.filter((item) => !existingIds.has(item.id))];
+      });
     setPagination({ page, totalPages });
-  }, [attachmentsData, page, totalPages]);
+  }, [dataAttachments, dataUpdatedAt, page, totalPages]);
 
   const fetchMore = useCallback(() => {
     setQuery((prev) => ({

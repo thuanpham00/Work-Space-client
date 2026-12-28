@@ -35,14 +35,14 @@ export function useSocketFriend() {
   const { notification } = App.useApp();
   const queryClient = useQueryClient();
 
-  // Refresh danh sách bạn (đã gửi / đã nhận / đã kết bạn) + số đếm trạng thái
   // Refresh danh sách bạn (đã gửi / đã nhận / đã kết bạn) + số đếm + trạng thái
-  // quan hệ của từng cặp (HeaderFriendAction / ProfileModal / SidebarFriend).
+  // quan hệ của từng cặp (HeaderFriendAction / ProfileModal / SidebarFriend / SearchPage).
   const invalidateFriends = () => {
     queryClient.invalidateQueries({ queryKey: ["friends"] });
     queryClient.invalidateQueries({ queryKey: ["countStatusFriends"] });
     queryClient.invalidateQueries({ queryKey: ["infoUser"] });
     queryClient.invalidateQueries({ queryKey: ["userRelation"] });
+    queryClient.invalidateQueries({ queryKey: ["search"] });
   };
 
   // Refresh danh sách channel DM của bạn bè (chỉ có khi đã ACCEPTED)
@@ -111,6 +111,7 @@ export function useSocketFriend() {
   useSocketEvent(
     SOCKET_LISTEN_EVENT.FRIEND_REQUEST_WITHDRAWN,
     (_data: FriendRequestPayload) => {
+      invalidateFriendsChannels();
       invalidateFriends();
       invalidateNotification();
     },

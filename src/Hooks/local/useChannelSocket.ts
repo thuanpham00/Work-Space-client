@@ -110,6 +110,9 @@ export function useChannelSocket({
     };
 
     const handleMessage = (message: Message) => {
+      // Chèn tin vào khung chat chỉ khi đúng channel đang mở (chống lẫn tin
+      // từ room cũ trong khoảnh khắc chuyển kênh / cleanup chưa kịp chạy).
+      if (String(message?.channelId) !== String(channelId)) return;
       onMessageRef.current(message);
 
       // Tin tự gửi → server đã tự chốt read state + reset count → không cần gửi lại.

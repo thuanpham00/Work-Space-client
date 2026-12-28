@@ -1,28 +1,37 @@
 import { useCallback, useState } from "react";
-import { MessageSquare, MoreHorizontal, ShieldCheck, ShieldMinus, UserMinus, UserX } from "lucide-react";
-import { App, Dropdown, type MenuProps } from "antd";
+import { MessageSquare, MoreHorizontal, ShieldCheck, ShieldMinus, UserMinus, UserRound } from "lucide-react";
+import { App, Dropdown, message, type MenuProps } from "antd";
 import { useMutation, useQueryClient } from "react-query";
+import { useNavigate } from "react-router-dom";
 import AvatarFallback from "../AvatarFallback/AvatarFallback";
 import { ChannelMemberRole, type ChannelMember } from "../../types/channel.type";
-import { useChannelStore } from "../../store/channelStore";
+import { modeListFriend, useChannelStore } from "../../store/channelStore";
 import { useChannelPermissions } from "../../Hooks/useChannelPermissions";
 import { channelApi } from "../../apis/channel.api";
 import styles from "./MemberListChannel.module.scss";
 import { useUserStore } from "../../store/userStore";
+import { path } from "../../utils/path";
 
 interface MemberItemChannelProps {
   member: ChannelMember;
   showMenu?: boolean;
+  onViewProfile?: (userId: string) => void;
 }
 
-export default function MemberItemChannel({ member, showMenu = true }: MemberItemChannelProps) {
+export default function MemberItemChannel({
+  member,
+  showMenu = true,
+  onViewProfile,
+}: MemberItemChannelProps) {
   const { notification, modal } = App.useApp();
   const queryClient = useQueryClient();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const channelId = useChannelStore((state) => state.channelId);
+  const chooseChannelFriend = useChannelStore((state) => state.chooseChannelFriend);
+  const navigate = useNavigate();
   const userId = useUserStore((state) => state.user?.id);
-  
+
   // Quyền tính chung với các modal (useChannelPermissions) để không lệch nhau:
   // OWNER gán/gỡ ADMIN + kick ADMIN/MEMBER, ADMIN chỉ kick MEMBER, không ai kick OWNER.
   const { canManageMemberRole, canKickMember } = useChannelPermissions();
@@ -74,6 +83,27 @@ export default function MemberItemChannel({ member, showMenu = true }: MemberIte
     [kickMutation, modal],
   );
 
+  const openDirectMessage = useCallback(
+    async (target: ChannelMember) => {
+      try {
+        const res = await channelApi.getOrCreateDM(target.userId);
+        const targetChannelId = res.data.data.channelId ?? "";
+
+        // Giống ProfileModal: chưa có channel thì mở khung chat ảo, tin đầu tiên mới tạo DM.
+        chooseChannelFriend(
+          targetChannelId,
+          target.fullName,
+          modeListFriend.chat,
+          targetChannelId ? "" : target.userId,
+        );
+        navigate(path.friends);
+      } catch {
+        message.error("Không thể mở cuộc trò chuyện");
+      }
+    },
+    [chooseChannelFriend, navigate],
+  );
+
   const getMemberMenuItems = useCallback(
     (target: ChannelMember): MenuProps["items"] => {
       const items: MenuProps["items"] = [
@@ -81,13 +111,19 @@ export default function MemberItemChannel({ member, showMenu = true }: MemberIte
           key: "message",
           label: "Nhắn tin",
           icon: <MessageSquare size={16} />,
-          onClick: () => console.log("Nhắn tin", target.userId),
+          onClick: () => {
+            setMenuOpen(false);
+            void openDirectMessage(target);
+          },
         },
         {
-          key: "block",
-          label: "Chặn",
-          icon: <UserX size={16} />,
-          onClick: () => console.log("Chặn", target.userId),
+          key: "profile",
+          label: "Xem hồ sơ",
+          icon: <UserRound size={16} />,
+          onClick: () => {
+            setMenuOpen(false);
+            onViewProfile?.(target.userId);
+          },
         },
       ];
 
@@ -135,7 +171,7 @@ export default function MemberItemChannel({ member, showMenu = true }: MemberIte
 
       return menuItems;
     },
-    [canManageMember, canKick, updateRoleMutation, kickMutation.isLoading, confirmKick],
+    [canManageMember, canKick, updateRoleMutation, kickMutation.isLoading, confirmKick, onViewProfile, openDirectMessage],
   );
 
   const roleDesc =
@@ -150,7 +186,9 @@ export default function MemberItemChannel({ member, showMenu = true }: MemberIte
       <AvatarFallback src={member.avatar} alt={member.fullName} size={32} showStatus={false} />
 
       <div className={styles.memberInfo}>
-        <span className={styles.memberName}>{member.fullName} {userId === member.userId ? "(Bạn)" : ""}</span>
+        <span className={styles.memberName}>
+          {member.fullName} {userId === member.userId ? "(Bạn)" : ""}
+        </span>
         <span className={styles.memberDesc}>{roleDesc}</span>
       </div>
 
