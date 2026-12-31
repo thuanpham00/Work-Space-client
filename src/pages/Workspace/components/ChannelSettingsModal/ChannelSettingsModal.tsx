@@ -214,18 +214,7 @@ const ChannelSettingsModal = forwardRef<ChannelSettingsModalRef, ChannelSettings
         );
       }
 
-      return (
-        <div className={styles.placeholder}>
-          <div className={styles.placeholderIcon}>
-            <SettingOutlined />
-          </div>
-          <h3 className={styles.placeholderTitle}>Cài đặt {channelName}</h3>
-          <p className={styles.placeholderDesc}>
-            Nội dung cho mục <strong>{activeKey}</strong> sẽ được implement sau
-          </p>
-          <div className={styles.placeholderBadge}>{activeKey}</div>
-        </div>
-      );
+      return null;
     };
 
     return (

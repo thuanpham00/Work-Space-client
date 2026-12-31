@@ -75,6 +75,7 @@ export function useSocketChannel() {
       queryClient.invalidateQueries({ queryKey: ["unreadChannel", accessToken] });
       // Thành viên workspace đổi → danh sách máy chủ chung đổi.
       queryClient.invalidateQueries({ queryKey: ["mutual"] });
+      queryClient.invalidateQueries({ queryKey: ["forwardTargets"] });
     };
 
     /**
@@ -83,6 +84,8 @@ export function useSocketChannel() {
      */
     const invalidateWorkspaceTree = (workspaceId: string | null) => {
       queryClient.invalidateQueries({ queryKey: ["workspaceMembersTree", workspaceId] });
+      // Panel info channel đọc số thành viên / danh sách từ ["infoChannel"].
+      queryClient.invalidateQueries({ queryKey: ["infoChannel"] });
     };
 
     // Refresh chuông
@@ -139,6 +142,7 @@ export function useSocketChannel() {
       if (isAccepted) {
         if (data.workspaceId) invalidateWorkspace(data.workspaceId);
         invalidateNotification();
+        queryClient.invalidateQueries({ queryKey: ["channelDetail", data.channelId, accessToken] });
 
         notification.success({
           message: "Đã tham gia kênh",
@@ -158,6 +162,7 @@ export function useSocketChannel() {
 
       if (isAccepted) {
         invalidateWorkspace(data.workspaceId as string);
+        queryClient.invalidateQueries({ queryKey: ["channelDetail", data.channelId, accessToken] });
       }
       notification[isAccepted ? "success" : "error"]({
         message: isAccepted ? "Yêu cầu tham gia đã được duyệt" : "Yêu cầu tham gia bị từ chối",
@@ -181,8 +186,8 @@ export function useSocketChannel() {
       }
 
       if (data.action === "approved") {
+        if (data.workspaceId) invalidateWorkspace(data.workspaceId);
         queryClient.invalidateQueries({ queryKey: ["channelDetail", data.channelId, accessToken] });
-        invalidateWorkspaceTree(data.workspaceId);
       }
 
       invalidateNotification();
@@ -229,11 +234,14 @@ export function useSocketChannel() {
      */
     const handleChannelUpdated = (data: ChannelUpdatedPayload) => {
       queryClient.invalidateQueries({ queryKey: ["channelDetail", data.id, accessToken] });
+      queryClient.invalidateQueries({ queryKey: ["infoChannel", data.id] });
       queryClient.invalidateQueries({ queryKey: ["workspaceList", accessToken] });
+      queryClient.invalidateQueries({ queryKey: ["unreadChannel", accessToken] });
 
       // DM channel không thuộc workspace nào → bỏ qua.
       if (data.workspaceId) {
         queryClient.invalidateQueries({ queryKey: ["workspace", data.workspaceId] });
+        queryClient.invalidateQueries({ queryKey: ["workspace-categories", data.workspaceId] });
         invalidateWorkspaceTree(data.workspaceId);
       }
 
@@ -287,6 +295,7 @@ export function useSocketChannel() {
      */
     const handleChannelMemberRoleUpdated = (data: ChannelUpdatedPayload) => {
       queryClient.invalidateQueries({ queryKey: ["channelDetail", data.id, accessToken] });
+      queryClient.invalidateQueries({ queryKey: ["infoChannel", data.id] });
 
       // DM channel không thuộc workspace nào → bỏ qua.
       if (data.workspaceId) {
@@ -327,9 +336,9 @@ export function useSocketChannel() {
 
       invalidateNotification();
       invalidateChannelRequest(data.channelId);
-
-      // Role của thành viên này trong cây thành viên → phải refresh.
       invalidateWorkspaceTree(data.workspaceId);
+      queryClient.invalidateQueries({ queryKey: ["channelDetail", data.channelId, accessToken] });
+      queryClient.invalidateQueries({ queryKey: ["unreadChannel", accessToken] });
     };
 
     /**
@@ -406,6 +415,7 @@ export function useSocketChannel() {
      */
     const handleWorkspaceCreated = () => {
       queryClient.invalidateQueries({ queryKey: ["workspaceList", accessToken] });
+      queryClient.invalidateQueries({ queryKey: ["unreadChannel", accessToken] });
     };
 
     /**
@@ -455,12 +465,17 @@ export function useSocketChannel() {
       }
 
       queryClient.invalidateQueries({ queryKey: ["channelDetail", channelId, accessToken] });
+      queryClient.invalidateQueries({ queryKey: ["infoChannel", channelId] });
       queryClient.invalidateQueries({ queryKey: ["workspaceList", accessToken] });
       queryClient.invalidateQueries({ queryKey: ["unreadChannel", accessToken] });
+      queryClient.invalidateQueries({ queryKey: ["mutual"] });
+      queryClient.invalidateQueries({ queryKey: ["forwardTargets"] });
       if (workspaceId) {
         queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId] });
+        queryClient.invalidateQueries({ queryKey: ["workspace-categories", workspaceId] });
         queryClient.invalidateQueries({ queryKey: ["workspaceMembersTree", workspaceId] });
       }
+      invalidateChannelRequest(channelId);
     };
 
     /**
@@ -541,6 +556,7 @@ export function useSocketChannel() {
       queryClient.invalidateQueries({ queryKey: ["friendsChannels"] });
       queryClient.invalidateQueries({ queryKey: ["pinnedMessages", data.channelId] });
       queryClient.invalidateQueries({ queryKey: ["attachmentsChannel", data.channelId] });
+      queryClient.invalidateQueries({ queryKey: ["searchMessages", data.channelId] });
     };
 
     socket.on(SOCKET_LISTEN_EVENT.CHANNEL_INVITED, handleChannelInvited);

@@ -82,6 +82,13 @@ export const channelApi = {
     });
   },
 
+  searchMessages: (channelId: string, search: string) => {
+    return Http.get<SuccessResponse<{ messages: Message[]; total: number }>>(
+      `/channels/${channelId}/messages/search`,
+      { params: { search } },
+    );
+  },
+
   getAttachmentsChannel: (channelId: string, params: QueryBase) => {
     return Http.get<
       SuccessResponse<{ attachments: Attachment[]; total_page: number; page: number; limit: number }>

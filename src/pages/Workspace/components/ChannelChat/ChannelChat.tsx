@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 /* eslint-disable react-hooks/set-state-in-effect */
 import { useEffect, useRef, useState } from "react";
-import { Search, Hash, Lock, PanelRight, UserRoundPlus } from "lucide-react";
+import { Hash, Lock, PanelRight, UserRoundPlus } from "lucide-react";
 import styles from "./ChannelChat.module.scss";
 import Messages from "../../../../components/Messages/Messages";
 import Composer from "../../../../components/Composer/Composer";
@@ -20,6 +20,8 @@ import PinnedMessages from "../../../../components/PinnedMessages/PinnedMessages
 import type { Message } from "../../../../types/message.type";
 import { Button, Tooltip } from "antd";
 import ChannelMemberModal, { type ChannelMemberModalRef } from "../ChannelMemberModal/ChannelMemberModal";
+import SearchMessageDropdown from "../../../../components/SearchMessageDropdown/SearchMessageDropdown";
+import { useSearchMessage } from "../../../../Hooks/local/useSearchMessage";
 
 export default function ChannelChat() {
   const channelId = useChannelStore((app) => app.channelId);
@@ -149,6 +151,8 @@ export default function ChannelChat() {
   const [messageIdSearching, setMessageIdSearching] = useState<string | null>(null);
   const [highlightMessageId, setHighlightMessageId] = useState<string | null>(null);
 
+  const searchMessage = useSearchMessage(channelId);
+
   const handleJumpToMessage = (messageId: string) => {
     setMessageIdSearching(messageId);
     const targetMessage = messages.find((msg) => msg.id === messageId);
@@ -209,10 +213,14 @@ export default function ChannelChat() {
 
           <PinnedMessages channelId={channelId} onJumpToMessage={handleJumpToMessage} />
 
-          <div className={styles.searchWrapper}>
-            <input type="text" placeholder="Tìm kiếm" className={styles.searchInput} />
-            <Search className={styles.searchIcon} size={15} />
-          </div>
+          <SearchMessageDropdown
+            keyword={searchMessage.keyword}
+            onKeywordChange={searchMessage.setKeyword}
+            debouncedKeyword={searchMessage.debouncedKeyword}
+            results={searchMessage.results}
+            isFetching={searchMessage.isFetching}
+            onSelect={handleJumpToMessage}
+          />
 
           <button
             className={`${styles.iconButton} ${showInfoPanel ? styles.active : ""}`}

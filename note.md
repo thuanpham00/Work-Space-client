@@ -1,2 +1,3 @@
 tính năng
-5/ tin nhắn chờ
+1/ login google
+2/ tạo khảo sát

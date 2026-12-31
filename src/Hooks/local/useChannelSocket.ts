@@ -72,12 +72,13 @@ export function useChannelSocket({
       readTimerRef.current = null;
     }
     const pending = pendingReadRef.current;
-    pendingReadRef.current = null;
     if (!pending) return;
 
     const currentSocket = useBaseStore.getState().socket;
+    // Socket đang reconnect → GIỮ pending, sẽ flush ở `connect` ngay sau khi join.
     if (!currentSocket?.connected) return;
 
+    pendingReadRef.current = null;
     currentSocket.emit(SOCKET_EMIT_EVENT.MARK_READ, {
       channel_id: pending.channelId,
       message_id: pending.messageId,
@@ -106,7 +107,16 @@ export function useChannelSocket({
     if (!socket || !channelId) return;
 
     const joinChannel = () => {
+      // Mốc đọc của channel cũ còn sót khi disconnect → bỏ đi, không gửi nhầm.
+      if (pendingReadRef.current && pendingReadRef.current.channelId !== channelId) {
+        pendingReadRef.current = null;
+      }
       socket.emit(SOCKET_EMIT_EVENT.JOIN_CHANNEL, channelId);
+      // Tin nhận được lúc đang reconnect đã giữ lại trong pendingReadRef →
+      // gửi nốt sau khi server chốt xong room (`join_channel` được serialize).
+      if (pendingReadRef.current?.channelId === channelId) {
+        flushMarkRead();
+      }
     };
 
     const handleMessage = (message: Message) => {
@@ -114,6 +124,7 @@ export function useChannelSocket({
       // từ room cũ trong khoảnh khắc chuyển kênh / cleanup chưa kịp chạy).
       if (String(message?.channelId) !== String(channelId)) return;
       onMessageRef.current(message);
+      queryClient.invalidateQueries({ queryKey: ["searchMessages", channelId] });
 
       // Tin tự gửi → server đã tự chốt read state + reset count → không cần gửi lại.
       if (currentUserId && message?.senderId === String(currentUserId)) return;
@@ -149,10 +160,12 @@ export function useChannelSocket({
 
     const handleMessageRecalled = (payload: MessageRecalledPayload) => {
       onMessageRecalledRef.current?.(payload);
+      queryClient.invalidateQueries({ queryKey: ["searchMessages", channelId] });
     };
 
     const handleMessageEdited = (payload: MessageEditedPayload) => {
       onMessageEditedRef.current?.(payload);
+      queryClient.invalidateQueries({ queryKey: ["searchMessages", channelId] });
     };
 
     const handleRefreshChannelSettings = () => {

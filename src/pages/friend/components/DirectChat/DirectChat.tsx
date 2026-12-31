@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 /* eslint-disable react-hooks/set-state-in-effect */
 import { useEffect, useState } from "react";
-import { Search, PanelRight } from "lucide-react";
+import { PanelRight } from "lucide-react";
 import styles from "./DirectChat.module.scss";
 import InfoUser from "../InfoUser/InfoUser";
 import { useQuery, useQueryClient } from "react-query";
@@ -25,6 +25,8 @@ import BlockedBanner from "../../../../components/BlockedBanner/BlockedBanner";
 import { StatusRequest } from "../../../../types/user.type";
 import PendingRequestBanner from "./PendingRequestBanner";
 import HeaderFriendAction from "./HeaderFriendAction";
+import SearchMessageDropdown from "../../../../components/SearchMessageDropdown/SearchMessageDropdown";
+import { useSearchMessage } from "../../../../Hooks/local/useSearchMessage";
 
 export default function DirectChat() {
   const accessToken = useUserStore((app) => app.accessToken);
@@ -178,6 +180,8 @@ export default function DirectChat() {
   const [messageIdSearching, setMessageIdSearching] = useState<string | null>(null);
   const [highlightMessageId, setHighlightMessageId] = useState<string | null>(null);
 
+  const searchMessage = useSearchMessage(channelId);
+
   const handleJumpToMessage = (messageId: string) => {
     setMessageIdSearching(messageId);
     const targetMessage = messages.find((msg) => msg.id === messageId);
@@ -223,10 +227,14 @@ export default function DirectChat() {
         <div className={styles.headerRight}>
           <PinnedMessages channelId={channelId} onJumpToMessage={handleJumpToMessage} />
 
-          <div className={styles.searchWrapper}>
-            <input type="text" placeholder="Tìm kiếm" className={styles.searchInput} />
-            <Search className={styles.searchIcon} size={15} />
-          </div>
+          <SearchMessageDropdown
+            keyword={searchMessage.keyword}
+            onKeywordChange={searchMessage.setKeyword}
+            debouncedKeyword={searchMessage.debouncedKeyword}
+            results={searchMessage.results}
+            isFetching={searchMessage.isFetching}
+            onSelect={handleJumpToMessage}
+          />
 
           <button
             className={`${styles.iconButton} ${showInfoPanel ? styles.active : ""}`}

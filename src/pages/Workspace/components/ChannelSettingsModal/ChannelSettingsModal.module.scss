@@ -277,55 +277,6 @@
   color: var(--color-text-secondary);
 }
 
-.placeholder {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  text-align: center;
-  padding: 40px;
-  gap: 12px;
-}
-
-.placeholderIcon {
-  font-size: 48px;
-  color: var(--color-primary);
-  opacity: 0.5;
-  margin-bottom: 8px;
-}
-
-.placeholderTitle {
-  font-size: $font-h3-size;
-  font-weight: 600;
-  color: var(--color-text);
-  margin: 0;
-}
-
-.placeholderDesc {
-  font-size: $font-label-size;
-  color: var(--color-text-secondary);
-  margin: 0;
-
-  strong {
-    color: var(--color-primary);
-    font-weight: 600;
-    padding: 2px 8px;
-    background: var(--color-bg-secondary);
-    border-radius: $radius-sm;
-  }
-}
-
-.placeholderBadge {
-  margin-top: 16px;
-  padding: 6px 16px;
-  background: $selected-bg-light;
-  color: $surface-inverse-text;
-  border-radius: $radius-full;
-  font-size: $font-caption-size;
-  font-weight: 500;
-}
-
 // Row hành động (Nâng cao): trái là title + mô tả, phải là button.
 .actionRow {
   display: flex;

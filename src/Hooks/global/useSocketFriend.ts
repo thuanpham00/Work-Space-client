@@ -48,11 +48,21 @@ export function useSocketFriend() {
   // Refresh danh sách channel DM của bạn bè (chỉ có khi đã ACCEPTED)
   const invalidateFriendsChannels = () => {
     queryClient.invalidateQueries({ queryKey: ["friendsChannels"] });
+    // Sidebar DM đọc preview từ ["messageChannel"] → kết bạn / hủy kết bạn
+    // làm thay đổi danh sách đoạn chat hiển thị.
+    queryClient.invalidateQueries({ queryKey: ["messageChannel"] });
   };
 
   // Refresh chuông thông báo
   const invalidateNotification = () => {
     queryClient.invalidateQueries({ queryKey: ["notificationList", accessToken] });
+  };
+
+  // Quan hệ bạn bè đổi → bạn chung / đích chuyển tiếp / profile modal đều đổi.
+  const invalidateFriendRelation = () => {
+    queryClient.invalidateQueries({ queryKey: ["mutual"] });
+    queryClient.invalidateQueries({ queryKey: ["forwardTargets"] });
+    queryClient.invalidateQueries({ queryKey: ["infoUser"] });
   };
 
   // 1. A gửi lời mời kết bạn (đồng bộ các tab/thiết bị khác của A)
@@ -100,8 +110,7 @@ export function useSocketFriend() {
 
       invalidateFriends();
       invalidateNotification();
-      // Quan hệ bạn bè đổi → danh sách bạn chung / workspace chung cũng đổi.
-      queryClient.invalidateQueries({ queryKey: ["mutual"] });
+      invalidateFriendRelation();
     },
     !!accessToken,
   );
@@ -114,6 +123,7 @@ export function useSocketFriend() {
       invalidateFriendsChannels();
       invalidateFriends();
       invalidateNotification();
+      invalidateFriendRelation();
     },
     !!accessToken,
   );
@@ -131,13 +141,15 @@ export function useSocketFriend() {
    */
   const invalidateAfterBlockChange = () => {
     queryClient.invalidateQueries({ queryKey: ["relation"] });
-    queryClient.invalidateQueries({ queryKey: ["infoUser"] });
     queryClient.invalidateQueries({ queryKey: ["mutual"] });
+    queryClient.invalidateQueries({ queryKey: ["forwardTargets"] });
     queryClient.invalidateQueries({ queryKey: ["channelDetail"] });
+    queryClient.invalidateQueries({ queryKey: ["infoChannel"] });
     queryClient.invalidateQueries({ queryKey: ["blockedUsers"] });
     queryClient.invalidateQueries({ queryKey: ["friendInviteChannel"] });
     invalidateFriendsChannels();
     invalidateFriends();
+    invalidateFriendRelation();
   };
 
   useSocketEvent(
